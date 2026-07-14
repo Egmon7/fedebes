@@ -1,0 +1,140 @@
+/* Responsive globale — FEDEBES */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Évite le zoom iOS sur focus des champs */
+input,
+select,
+textarea,
+button {
+  font-size: 16px;
+}
+
+@media (min-width: 640px) {
+  input,
+  select,
+  textarea,
+  button {
+    font-size: inherit;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.table-wrap table {
+  min-width: 42rem;
+}
+
+@media (max-width: 640px) {
+  .table-wrap {
+    margin-left: -0.25rem;
+    margin-right: -0.25rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+}
+
+/* Journal : cartes mobile / tableau desktop */
+.journal-desktop {
+  display: none;
+}
+
+.journal-mobile {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .journal-desktop {
+    display: block;
+  }
+
+  .journal-mobile {
+    display: none;
+  }
+}
+
+#toast {
+  left: 1rem;
+  right: 1rem;
+  max-width: none;
+}
+
+@media (min-width: 640px) {
+  #toast {
+    left: auto;
+    right: 1rem;
+    max-width: 24rem;
+  }
+}
+
+#sidebar {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.toast-show {
+  animation: toast-in 0.25s ease-out, shake-x 0.45s ease-in-out 0.05s;
+}
+
+.shake-error {
+  animation: shake-x 0.45s ease-in-out;
+}
+
+.field-error {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2;
+}

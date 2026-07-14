@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEDEBES</title>
+  <link rel="icon" href="images/logo1.jpeg" type="image/jpeg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            btn: '#181818',
+            cta: '#100f12',
+          },
+        },
+      },
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+    }
+  </style>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="font-sans bg-white text-gray-900 antialiased overflow-x-hidden">
+
+  <!-- Navigation -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+      <a href="index.html" class="flex items-center min-w-0">
+        <img src="images/logo.png" alt="FEDEBES" class="h-12 sm:h-14 md:h-16 w-auto max-w-[10rem] sm:max-w-none object-contain">
+      </a>
+      <a href="login.html"
+        class="shrink-0 px-3 sm:px-4 py-2 text-sm font-medium text-white bg-btn rounded-xl hover:opacity-90 transition-opacity">
+        Connexion
+      </a>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative min-h-[100svh] flex flex-col items-center justify-center pt-20 sm:pt-16 overflow-hidden">
+    <div class="hero-grid absolute inset-0 pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-24 text-center">
+      <h1 class="text-2xl sm:text-5xl md:text-6xl font-bold text-gray-900 leading-tight tracking-tight">
+        Gestion des opérations de caisse de FEDEBES.
+      </h1>
+
+      <p class="mt-6 text-base sm:text-lg text-gray-500 leading-relaxed max-w-2xl mx-auto">
+        Enregistrez les entrées et sorties, suivez le solde de la caisse et consultez l'historique des opérations.
+      </p>
+
+      <div class="mt-10 flex justify-center">
+        <a href="login.html"
+          class="w-full sm:w-auto px-8 py-3.5 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90 transition-opacity">
+          Se connecter
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fonctionnalités -->
+  <section id="fonctionnalites" class="py-12 sm:py-20 bg-gray-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center mb-10 sm:mb-14">
+        <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-cta">Fonctionnalités</h2>
+        <p class="mt-3 sm:mt-4 text-sm sm:text-base text-gray-500 max-w-2xl mx-auto px-1">
+          Tout ce dont vous avez besoin pour gérer les opérations de caisse.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div class="bg-white rounded-2xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
+          <div class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-5 h-5 text-cta" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-cta">Entrées</h3>
+          <p class="mt-2 text-sm text-gray-500">Gestion des revenus</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
+          <div class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-5 h-5 text-cta" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-cta">Sorties</h3>
+          <p class="mt-2 text-sm text-gray-500">Suivi des dépenses</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
+          <div class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-5 h-5 text-cta" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-cta">Journal</h3>
+          <p class="mt-2 text-sm text-gray-500">Historique des opérations</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
+          <div class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-5 h-5 text-cta" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-cta">Rapports</h3>
+          <p class="mt-2 text-sm text-gray-500">Consultation des états de caisse</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- À propos -->
+  <section id="a-propos" class="py-12 sm:py-20">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+      <h2 class="text-3xl sm:text-4xl font-bold text-cta">À propos</h2>
+      <h3 class="mt-4 text-xl font-semibold text-cta">Gestion des opérations de caisse</h3>
+      <p class="mt-4 text-gray-500 leading-relaxed">
+        Cette application permet l'enregistrement des opérations d'entrée et de sortie, le suivi du solde de la caisse ainsi que la consultation de l'historique des opérations.
+      </p>
+    </div>
+  </section>
+
+  <!-- CTA final -->
+  <section id="connexion" class="py-12 sm:py-20 bg-gray-50">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+      <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-cta">Accéder à la plateforme</h2>
+      <p class="mt-4 text-sm sm:text-base text-gray-500">Connectez-vous pour gérer les opérations de caisse FEDEBES.</p>
+      <a href="login.html"
+        class="block sm:inline-block w-full sm:w-auto mt-8 px-8 py-3.5 text-center text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90 transition-opacity">
+        Se connecter
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-cta text-white py-10 sm:py-14">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="text-center">
+        <img src="images/logo.png" alt="FEDEBES" class="h-14 w-auto mx-auto">
+        <p class="mt-3 text-sm text-gray-400">Système de gestion de caisse</p>
+      </div>
+      <div class="mt-12 pt-8 border-t border-white/10 text-center text-sm text-gray-400">
+        &copy; 2026
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

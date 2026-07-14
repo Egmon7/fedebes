@@ -13,7 +13,6 @@
     opType: null,
     editingId: null,
     formCurrency: 'FC',
-    dashCurrency: 'FC',
   };
 
   const moneyFc = (n) => {
@@ -21,20 +20,47 @@
     return new Intl.NumberFormat('fr-FR').format(Math.round(safe * 100) / 100) + ' FC';
   };
 
-  const money = (n) => {
+  const moneyUsd = (n) => {
     const safe = Number.isFinite(Number(n)) ? Number(n) : 0;
-    if (state.dashCurrency === 'USD') {
-      const rate = Caisse.getRate();
-      const usd = rate > 0 ? Math.round((safe / rate) * 100) / 100 : 0;
-      return (
-        new Intl.NumberFormat('fr-FR', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }).format(usd) + ' USD'
-      );
-    }
-    return new Intl.NumberFormat('fr-FR').format(Math.round(safe * 100) / 100) + ' FC';
+    return (
+      new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Math.round(safe * 100) / 100) + ' USD'
+    );
   };
+
+  /** Affiche le montant dans la devise saisie (FC ou USD) — caisses indépendantes. */
+  function formatOpMoney(op, item) {
+    let source = op || item || {};
+    if (
+      !op &&
+      item?.opId &&
+      (item.currency == null || item.amountOriginal == null)
+    ) {
+      const found = Caisse.getOperation(item.opId);
+      if (found) {
+        source = {
+          ...item,
+          currency: found.currency || item.currency,
+          amountOriginal:
+            found.amountOriginal != null
+              ? found.amountOriginal
+              : item.amountOriginal,
+          amount: found.amount != null ? found.amount : item.amount,
+        };
+      }
+    }
+    const currency = source.currency === 'USD' ? 'USD' : 'FC';
+    const original =
+      source.amountOriginal != null
+        ? Number(source.amountOriginal)
+        : Number(source.amount) || 0;
+    if (currency === 'USD') return { main: moneyUsd(original), sub: null };
+    return { main: moneyFc(original), sub: null };
+  }
+
+  const money = moneyFc;
 
   const formatDate = (isoOrYmd) => {
     if (!isoOrYmd) return '—';
@@ -164,31 +190,10 @@
   }
 
   function updateDashCurrencyButtons() {
-    document.querySelectorAll('.dash-currency-btn').forEach((btn) => {
-      const on = btn.getAttribute('data-dash-currency') === state.dashCurrency;
-      btn.classList.toggle('bg-btn', on);
-      btn.classList.toggle('text-white', on);
-      btn.classList.toggle('text-gray-600', !on);
-      btn.classList.toggle('hover:bg-gray-50', !on);
-    });
-    const rate = Caisse.getRate();
-    const label =
-      state.dashCurrency === 'USD'
-        ? `Taux : 1 USD = ${rate.toLocaleString('fr-FR')} FC`
-        : `Affichage FC · 1 USD = ${rate.toLocaleString('fr-FR')} FC`;
+    const label = 'Deux caisses indépendantes · FC et USD';
     document.querySelectorAll('.currency-rate-label').forEach((el) => {
       el.textContent = label;
     });
-  }
-
-  function applyCurrencyToggle(next) {
-    if (state.dashCurrency === next) return;
-    state.dashCurrency = next;
-    updateDashCurrencyButtons();
-    if (state.view === 'dashboard') renderDashboard();
-    else if (state.view === 'solde') renderSolde();
-    else if (state.view === 'rapport') renderRapport();
-    else if (state.view === 'journal') renderJournal();
   }
 
   function renderDashboard() {
@@ -200,9 +205,12 @@
     const admin = Auth.isAdmin(session);
 
     updateDashCurrencyButtons();
-    document.getElementById('dash-solde').textContent = money(t.balance);
-    document.getElementById('dash-entrees').textContent = money(t.entries);
-    document.getElementById('dash-sorties').textContent = money(t.exits);
+    document.getElementById('dash-solde').textContent = moneyFc(t.balance);
+    document.getElementById('dash-entrees').textContent = moneyFc(t.entries);
+    document.getElementById('dash-sorties').textContent = moneyFc(t.exits);
+    document.getElementById('dash-solde-usd').textContent = moneyUsd(t.balanceUsd);
+    document.getElementById('dash-entrees-usd').textContent = moneyUsd(t.entriesUsd);
+    document.getElementById('dash-sorties-usd').textContent = moneyUsd(t.exitsUsd);
     document.getElementById('dash-today-count').textContent = String(todayCount);
 
     const adminStats = document.getElementById('dash-admin-stats');
@@ -232,10 +240,12 @@
         const meta = actionMeta[item.action];
         const isIn = item.type === 'entree';
         const typeLabel = item.type === 'entree' ? 'Entrée' : item.type === 'sortie' ? 'Sortie' : '';
+        const amt = formatOpMoney(null, item);
         const amountHtml =
-          item.amount != null
-            ? `<span class="text-sm font-semibold shrink-0 ${item.action === 'delete' ? 'text-gray-400 line-through' : isIn ? 'text-green-600' : 'text-red-600'}">
-                ${isIn ? '+' : '−'} ${money(item.amount)}
+          item.amount != null || item.amountOriginal != null
+            ? `<span class="text-sm font-semibold shrink-0 text-right ${item.action === 'delete' ? 'text-gray-400 line-through' : isIn ? 'text-green-600' : 'text-red-600'}">
+                ${isIn ? '+' : '−'} ${amt.main}
+                ${amt.sub ? `<span class="block text-[10px] font-normal text-gray-400">${amt.sub}</span>` : ''}
               </span>`
             : '';
 
@@ -291,30 +301,45 @@
   }
 
   function refreshRateHints() {
-    const rate = Caisse.getRate();
     const rateHint = document.getElementById('op-rate-hint');
-    if (rateHint) rateHint.textContent = `1 USD = ${rate.toLocaleString('fr-FR')} FC`;
+    if (rateHint) {
+      rateHint.textContent = 'Les montants FC et USD sont indépendants (deux caisses).';
+    }
     updateConvertHint();
   }
 
   function updateConvertHint() {
     const hint = document.getElementById('op-convert-hint');
     const currency = document.getElementById('op-currency')?.value || 'FC';
-    const raw = String(document.getElementById('op-amount')?.value || '')
-      .replace(/\s/g, '')
-      .replace(',', '.');
-    const amount = Number(raw);
     if (!hint) return;
-    if (!raw || Number.isNaN(amount) || amount <= 0) {
-      hint.textContent = currency === 'USD' ? 'Saisi en dollars — converti en FC à l’enregistrement' : 'Compte unique en FC';
-      return;
-    }
-    if (currency === 'USD') {
-      const fc = Caisse.toFc(amount, 'USD');
-      hint.textContent = `≈ ${moneyFc(fc)} (taux actuel)`;
+    hint.textContent =
+      currency === 'USD'
+        ? 'Enregistrement dans la caisse dollar uniquement'
+        : 'Enregistrement dans la caisse franc uniquement';
+  }
+
+  function onCurrencyChange() {
+    const select = document.getElementById('op-currency');
+    if (!select) return;
+    state.formCurrency = select.value === 'USD' ? 'USD' : 'FC';
+    refreshRateHints();
+    if (state.opType) updateBalanceHint(state.opType);
+  }
+
+  function updateBalanceHint(type) {
+    const hint = document.getElementById('op-balance-hint');
+    if (!hint) return;
+    if (type === 'sortie') {
+      const currency =
+        document.getElementById('op-currency')?.value === 'USD' ? 'USD' : 'FC';
+      const available = Caisse.getBalance(currency);
+      hint.textContent =
+        currency === 'USD'
+          ? `Solde disponible (USD) : ${moneyUsd(available)}`
+          : `Solde disponible (FC) : ${moneyFc(available)}`;
+      hint.classList.remove('hidden');
     } else {
-      const usd = Caisse.fromFc(amount, 'USD');
-      hint.textContent = `≈ ${usd.toLocaleString('fr-FR')} USD`;
+      hint.classList.add('hidden');
     }
   }
 
@@ -332,38 +357,6 @@
   function closeRateModal() {
     document.getElementById('rate-modal')?.classList.add('hidden');
     document.body.classList.remove('overflow-hidden');
-  }
-
-  function onCurrencyChange() {
-    const select = document.getElementById('op-currency');
-    const amountEl = document.getElementById('op-amount');
-    if (!select || !amountEl) return;
-
-    const next = select.value === 'USD' ? 'USD' : 'FC';
-    const prev = state.formCurrency || 'FC';
-    const raw = String(amountEl.value || '')
-      .replace(/\s/g, '')
-      .replace(',', '.');
-    const amount = Number(raw);
-
-    if (prev !== next && raw && !Number.isNaN(amount) && amount > 0) {
-      const converted = Caisse.convertAmount(amount, prev, next);
-      amountEl.value = formatAmountDisplay(converted);
-    }
-
-    state.formCurrency = next;
-    refreshRateHints();
-  }
-
-  function updateBalanceHint(type) {
-    const hint = document.getElementById('op-balance-hint');
-    if (!hint) return;
-    if (type === 'sortie') {
-      hint.textContent = `Solde disponible : ${moneyFc(Caisse.getBalance())}`;
-      hint.classList.remove('hidden');
-    } else {
-      hint.classList.add('hidden');
-    }
   }
 
   function openOpForm(type) {
@@ -414,11 +407,7 @@
     document.getElementById('op-currency').value = currency;
     state.formCurrency = currency;
     const displayAmount =
-      op.amountOriginal != null
-        ? op.amountOriginal
-        : currency === 'USD'
-          ? Caisse.fromFc(op.amount, 'USD', op.rateUsed || Caisse.getRate())
-          : op.amount;
+      op.amountOriginal != null ? op.amountOriginal : op.amount;
     document.getElementById('op-amount').value = formatAmountDisplay(displayAmount);
     document.getElementById('op-date').value = op.date || '';
     document.getElementById('op-submit-btn').textContent = 'Mettre à jour';
@@ -453,6 +442,8 @@
       body.innerHTML = ops
         .map((op) => {
           const isIn = op.type === 'entree';
+          const amt = formatOpMoney(op);
+          const cell = `${amt.main}${amt.sub ? `<div class="text-[10px] text-gray-400 font-normal">${amt.sub}</div>` : ''}`;
           return `
           <tr class="hover:bg-gray-50/80">
             <td class="px-4 py-3 whitespace-nowrap">${formatDate(op.date)}</td>
@@ -466,12 +457,10 @@
             <td class="px-4 py-3">${escapeHtml(op.person)}</td>
             <td class="px-4 py-3">${escapeHtml(op.label)}</td>
             <td class="px-4 py-3 text-right text-green-600 font-medium">
-              ${isIn ? money(op.amount) : '—'}
-              ${isIn && op.currency === 'USD' ? `<div class="text-[10px] text-gray-400 font-normal">${escapeHtml(String(op.amountOriginal))} USD</div>` : ''}
+              ${isIn ? cell : '—'}
             </td>
             <td class="px-4 py-3 text-right text-red-600 font-medium">
-              ${!isIn ? money(op.amount) : '—'}
-              ${!isIn && op.currency === 'USD' ? `<div class="text-[10px] text-gray-400 font-normal">${escapeHtml(String(op.amountOriginal))} USD</div>` : ''}
+              ${!isIn ? cell : '—'}
             </td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-1">
@@ -492,6 +481,11 @@
       mobile.innerHTML = ops
         .map((op) => {
           const isIn = op.type === 'entree';
+          const amt = formatOpMoney(op);
+          const currBadge =
+            op.currency === 'USD'
+              ? '<span class="inline-flex ml-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-600">USD</span>'
+              : '<span class="inline-flex ml-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-600">FC</span>';
           return `
           <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
             <div class="flex items-start justify-between gap-3 mb-2">
@@ -499,13 +493,13 @@
                 <span class="inline-flex px-2 py-0.5 rounded-lg text-xs font-medium ${isIn ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}">
                   ${isIn ? 'Entrée' : 'Sortie'}
                 </span>
-                ${op.currency === 'USD' ? '<span class="inline-flex ml-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-600">USD</span>' : ''}
+                ${currBadge}
                 <p class="mt-2 text-sm font-semibold text-cta break-words">${escapeHtml(op.label)}</p>
                 <p class="text-xs text-gray-400 mt-1">${formatDate(op.date)} · ${escapeHtml(op.time)}</p>
               </div>
               <div class="text-right shrink-0">
-                <p class="text-sm font-bold ${isIn ? 'text-green-600' : 'text-red-600'}">${isIn ? '+' : '−'} ${money(op.amount)}</p>
-                ${op.currency === 'USD' ? `<p class="text-[10px] text-gray-400">${escapeHtml(String(op.amountOriginal))} USD</p>` : ''}
+                <p class="text-sm font-bold ${isIn ? 'text-green-600' : 'text-red-600'}">${isIn ? '+' : '−'} ${amt.main}</p>
+                ${amt.sub ? `<p class="text-[10px] text-gray-400">${amt.sub}</p>` : ''}
               </div>
             </div>
             <p class="text-xs text-gray-500"><span class="font-medium text-gray-600">Cat.</span> ${escapeHtml(op.category)}</p>
@@ -527,9 +521,12 @@
   function renderSolde() {
     updateDashCurrencyButtons();
     const t = Caisse.totals();
-    document.getElementById('solde-actuel').textContent = money(t.balance);
-    document.getElementById('solde-entrees').textContent = money(t.entries);
-    document.getElementById('solde-sorties').textContent = money(t.exits);
+    document.getElementById('solde-actuel').textContent = moneyFc(t.balance);
+    document.getElementById('solde-entrees').textContent = moneyFc(t.entries);
+    document.getElementById('solde-sorties').textContent = moneyFc(t.exits);
+    document.getElementById('solde-actuel-usd').textContent = moneyUsd(t.balanceUsd);
+    document.getElementById('solde-entrees-usd').textContent = moneyUsd(t.entriesUsd);
+    document.getElementById('solde-sorties-usd').textContent = moneyUsd(t.exitsUsd);
     const updated = Caisse.lastUpdated();
     document.getElementById('solde-updated').textContent = updated ? formatDate(updated) : 'Aucune opération';
   }
@@ -544,9 +541,12 @@
     document.getElementById('rapport-title').textContent = labels[state.reportPeriod] || 'Rapport';
     document.getElementById('rapport-nb-entrees').textContent = String(r.entryCount);
     document.getElementById('rapport-nb-sorties').textContent = String(r.exitCount);
-    document.getElementById('rapport-total-in').textContent = money(r.totalIn);
-    document.getElementById('rapport-total-out').textContent = money(r.totalOut);
-    document.getElementById('rapport-solde').textContent = money(r.balance);
+    document.getElementById('rapport-total-in').innerHTML =
+      `${moneyFc(r.totalIn)}<span class="block text-sm font-semibold text-green-600/80 mt-1">${moneyUsd(r.totalInUsd)}</span>`;
+    document.getElementById('rapport-total-out').innerHTML =
+      `${moneyFc(r.totalOut)}<span class="block text-sm font-semibold text-red-600/80 mt-1">${moneyUsd(r.totalOutUsd)}</span>`;
+    document.getElementById('rapport-solde').innerHTML =
+      `${moneyFc(r.balance)}<span class="block text-sm font-semibold text-cta/70 mt-1">${moneyUsd(r.balanceUsd)}</span>`;
   }
 
   function renderSettings() {
@@ -560,7 +560,7 @@
     const rateCurrent = document.getElementById('settings-rate-current');
     const rateErr = document.getElementById('settings-rate-error');
     if (rateInput) rateInput.value = String(rate);
-    if (rateCurrent) rateCurrent.textContent = `Taux actuel appliqué partout : 1 USD = ${rate.toLocaleString('fr-FR')} FC`;
+    if (rateCurrent) rateCurrent.textContent = `Taux indicatif : 1 USD = ${rate.toLocaleString('fr-FR')} FC (sans conversion auto)`;
     rateErr?.classList.add('hidden');
   }
 
@@ -625,21 +625,6 @@
   document.getElementById('btn-choose-entree')?.addEventListener('click', () => openOpForm('entree'));
   document.getElementById('btn-choose-sortie')?.addEventListener('click', () => openOpForm('sortie'));
 
-  document.getElementById('view-dashboard')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dash-currency]');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    applyCurrencyToggle(btn.getAttribute('data-dash-currency') === 'USD' ? 'USD' : 'FC');
-  });
-
-  document.getElementById('view-solde')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dash-currency]');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    applyCurrencyToggle(btn.getAttribute('data-dash-currency') === 'USD' ? 'USD' : 'FC');
-  });
   document.getElementById('btn-op-back')?.addEventListener('click', () => {
     if (state.editingId) {
       state.editingId = null;
@@ -675,7 +660,7 @@
     const rateInput = document.getElementById('rate-input');
     if (settingsRate) settingsRate.value = String(rate);
     if (settingsCurrent) {
-      settingsCurrent.textContent = `Taux actuel appliqué partout : 1 USD = ${rate.toLocaleString('fr-FR')} FC`;
+      settingsCurrent.textContent = `Taux indicatif : 1 USD = ${rate.toLocaleString('fr-FR')} FC (sans conversion auto)`;
     }
     if (rateInput) rateInput.value = String(rate);
     if (state.view === 'dashboard') renderDashboard();

@@ -13,7 +13,7 @@
     company: 'FEDEBES',
     cashName: 'Caisse principale',
     cashierName: 'Caissière',
-    /** 1 USD = usdToFcRate FC — compte unique en FC */
+    /** Taux indicatif seulement — FC et USD sont deux caisses indépendantes */
     usdToFcRate: 600,
   };
 
@@ -25,10 +25,40 @@
   function loadOps() {
     try {
       const raw = localStorage.getItem(OPS_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.map(normalizeStoredOp) : [];
     } catch {
       return [];
     }
+  }
+
+  /** Montant comptable dans la devise de l’opération (deux caisses séparées). */
+  function normalizeStoredOp(op) {
+    const currency = op.currency === 'USD' ? 'USD' : 'FC';
+    let amount;
+    if (currency === 'USD' && op.amountOriginal != null) {
+      // Anciennes ops USD : amount était en FC converti — on garde le prix dollar
+      amount = normalizeAmount(op.amountOriginal);
+    } else if (op.amountOriginal != null && currency === 'FC') {
+      amount = normalizeAmount(op.amountOriginal);
+    } else {
+      amount = normalizeAmount(op.amount);
+    }
+    if (Number.isNaN(amount)) amount = 0;
+    return {
+      ...op,
+      currency,
+      amount,
+      amountOriginal: amount,
+    };
+  }
+
+  function opCurrency(op) {
+    return op?.currency === 'USD' ? 'USD' : 'FC';
+  }
+
+  function opAmount(op) {
+    return Number(op?.amount) || 0;
   }
 
   function saveOps(ops) {
@@ -60,34 +90,79 @@
   }
 
   function recalculateBalances(ops) {
-    let balance = 0;
+    let balanceFc = 0;
+    let balanceUsd = 0;
     return sortChronological(ops).map((op) => {
-      if (op.type === 'entree') balance += Number(op.amount) || 0;
-      else balance -= Number(op.amount) || 0;
-      return { ...op, balanceAfter: Math.round(balance * 100) / 100 };
+      const currency = opCurrency(op);
+      const amount = opAmount(op);
+      if (currency === 'USD') {
+        if (op.type === 'entree') balanceUsd += amount;
+        else balanceUsd -= amount;
+      } else {
+        if (op.type === 'entree') balanceFc += amount;
+        else balanceFc -= amount;
+      }
+      const balanceAfterFc = Math.round(balanceFc * 100) / 100;
+      const balanceAfterUsd = Math.round(balanceUsd * 100) / 100;
+      return {
+        ...op,
+        currency,
+        balanceAfterFc,
+        balanceAfterUsd,
+        balanceAfter: currency === 'USD' ? balanceAfterUsd : balanceAfterFc,
+      };
     });
   }
 
-  function getBalance(ops) {
+  function getBalances(ops) {
     const list = ops || loadOps();
-    if (!list.length) return 0;
+    if (!list.length) return { FC: 0, USD: 0 };
     const sorted = recalculateBalances(list);
-    return sorted[sorted.length - 1].balanceAfter;
+    const last = sorted[sorted.length - 1];
+    return {
+      FC: last.balanceAfterFc != null ? last.balanceAfterFc : 0,
+      USD: last.balanceAfterUsd != null ? last.balanceAfterUsd : 0,
+    };
+  }
+
+  function getBalance(opsOrCurrency, currency) {
+    let ops = null;
+    let curr = 'FC';
+    if (typeof opsOrCurrency === 'string') {
+      curr = opsOrCurrency === 'USD' ? 'USD' : 'FC';
+    } else if (Array.isArray(opsOrCurrency)) {
+      ops = opsOrCurrency;
+      curr = currency === 'USD' ? 'USD' : 'FC';
+    } else if (opsOrCurrency == null && currency) {
+      curr = currency === 'USD' ? 'USD' : 'FC';
+    }
+    const bal = getBalances(ops);
+    return bal[curr];
   }
 
   function totals(ops) {
     const list = ops || loadOps();
     let entries = 0;
     let exits = 0;
+    let entriesUsd = 0;
+    let exitsUsd = 0;
     list.forEach((op) => {
-      const amount = Number(op.amount) || 0;
-      if (op.type === 'entree') entries += amount;
+      const amount = opAmount(op);
+      const currency = opCurrency(op);
+      if (currency === 'USD') {
+        if (op.type === 'entree') entriesUsd += amount;
+        else exitsUsd += amount;
+      } else if (op.type === 'entree') entries += amount;
       else exits += amount;
     });
+    const bal = getBalances(list);
     return {
       entries: Math.round(entries * 100) / 100,
       exits: Math.round(exits * 100) / 100,
-      balance: getBalance(list),
+      balance: Math.round(bal.FC * 100) / 100,
+      entriesUsd: Math.round(entriesUsd * 100) / 100,
+      exitsUsd: Math.round(exitsUsd * 100) / 100,
+      balanceUsd: Math.round(bal.USD * 100) / 100,
       count: list.length,
     };
   }
@@ -169,6 +244,9 @@
       person: op?.person || '',
       label: op?.label || '',
       amount: op?.amount != null ? Number(op.amount) : null,
+      amountOriginal:
+        op?.amountOriginal != null ? Number(op.amountOriginal) : null,
+      currency: op?.currency === 'USD' ? 'USD' : op?.currency ? 'FC' : null,
       at: new Date().toISOString(),
       extra: extra || null,
     });
@@ -192,6 +270,9 @@
       person: op.person || '',
       label: op.label || '',
       amount: op.amount != null ? Number(op.amount) : null,
+      amountOriginal:
+        op.amountOriginal != null ? Number(op.amountOriginal) : null,
+      currency: op.currency === 'USD' ? 'USD' : 'FC',
       at: op.createdAt || `${op.date}T${op.time || '00:00'}:00`,
       extra: { seeded: true },
     }));
@@ -208,12 +289,20 @@
   }
 
   function hasNegativeBalance(ops) {
-    let balance = 0;
+    let balanceFc = 0;
+    let balanceUsd = 0;
     for (const op of sortChronological(ops)) {
-      const amount = Number(op.amount) || 0;
-      if (op.type === 'entree') balance += amount;
-      else balance -= amount;
-      if (balance < -0.001) return true;
+      const amount = opAmount(op);
+      const currency = opCurrency(op);
+      if (currency === 'USD') {
+        if (op.type === 'entree') balanceUsd += amount;
+        else balanceUsd -= amount;
+        if (balanceUsd < -0.001) return true;
+      } else {
+        if (op.type === 'entree') balanceFc += amount;
+        else balanceFc -= amount;
+        if (balanceFc < -0.001) return true;
+      }
     }
     return false;
   }
@@ -264,9 +353,7 @@
     const person = String(payload.person || '').trim();
     const label = String(payload.label || '').trim();
     const currency = payload.currency === 'USD' ? 'USD' : 'FC';
-    const amountOriginal = normalizeAmount(payload.amount);
-    const rate = getRate();
-    const amountFc = toFc(amountOriginal, currency, rate);
+    const amount = normalizeAmount(payload.amount);
 
     if (!payload.type || !['entree', 'sortie'].includes(payload.type)) {
       return { ok: false, error: "Type d'opération invalide." };
@@ -280,11 +367,8 @@
       };
     }
     if (!label) return { ok: false, error: 'Le libellé est obligatoire.', field: 'op-label' };
-    if (Number.isNaN(amountOriginal) || amountOriginal <= 0) {
+    if (Number.isNaN(amount) || amount <= 0) {
       return { ok: false, error: 'Le montant doit être un nombre supérieur à 0.', field: 'op-amount' };
-    }
-    if (Number.isNaN(amountFc) || amountFc <= 0) {
-      return { ok: false, error: 'Conversion impossible. Vérifiez le taux de change.', field: 'op-amount' };
     }
     if (!payload.date) return { ok: false, error: 'La date est obligatoire.', field: 'op-date' };
 
@@ -294,9 +378,9 @@
       person,
       label,
       currency,
-      amountOriginal,
-      amount: amountFc,
-      rateUsed: rate,
+      amountOriginal: amount,
+      amount,
+      rateUsed: null,
     };
   }
 
@@ -305,12 +389,14 @@
     if (!check.ok) return check;
 
     const ops = loadOps();
-    const balance = getBalance(ops);
+    const balances = getBalances(ops);
+    const available = check.currency === 'USD' ? balances.USD : balances.FC;
+    const unit = check.currency === 'USD' ? 'USD' : 'FC';
 
-    if (payload.type === 'sortie' && check.amount > balance) {
+    if (payload.type === 'sortie' && check.amount > available) {
       return {
         ok: false,
-        error: `Solde insuffisant. Disponible : ${balance.toLocaleString('fr-FR')} FC.`,
+        error: `Solde insuffisant en ${unit}. Disponible : ${available.toLocaleString('fr-FR')} ${unit}.`,
         field: 'op-amount',
       };
     }
@@ -335,13 +421,15 @@
       time: timeStr,
       createdAt: now.toISOString(),
       balanceAfter: 0,
+      balanceAfterFc: 0,
+      balanceAfterUsd: 0,
     };
 
     const next = recalculateBalances([...ops, op]);
     if (hasNegativeBalance(next)) {
       return {
         ok: false,
-        error: 'Impossible : cette sortie rendrait le solde négatif.',
+        error: `Impossible : cette sortie rendrait le solde ${unit} négatif.`,
         field: 'op-amount',
       };
     }
@@ -349,7 +437,7 @@
     saveOps(next);
     const saved = next.find((o) => o.id === op.id);
     logActivity('create', saved);
-    return { ok: true, operation: saved, balance: getBalance(next) };
+    return { ok: true, operation: saved, balances: getBalances(next), balance: getBalance(next, check.currency) };
   }
 
   function updateOperation(id, payload) {
@@ -382,7 +470,7 @@
     if (hasNegativeBalance(next)) {
       return {
         ok: false,
-        error: 'Impossible : cette modification rendrait le solde négatif.',
+        error: 'Impossible : cette modification rendrait un solde négatif.',
         field: 'op-amount',
       };
     }
@@ -392,8 +480,9 @@
     logActivity('update', saved, {
       beforeAmount: current.amount,
       beforeLabel: current.label,
+      beforeCurrency: current.currency,
     });
-    return { ok: true, operation: saved, balance: getBalance(next) };
+    return { ok: true, operation: saved, balances: getBalances(next), balance: getBalance(next, check.currency) };
   }
 
   function getOperation(id) {
@@ -407,7 +496,7 @@
     const next = recalculateBalances(ops.filter((o) => o.id !== id));
     saveOps(next);
     logActivity('delete', current);
-    return { ok: true, balance: getBalance(next) };
+    return { ok: true, balances: getBalances(next), balance: getBalances(next).FC };
   }
 
   function resetData() {
@@ -421,21 +510,31 @@
     let exitCount = 0;
     let totalIn = 0;
     let totalOut = 0;
+    let totalInUsd = 0;
+    let totalOutUsd = 0;
     ops.forEach((op) => {
+      const amount = opAmount(op);
+      const currency = opCurrency(op);
       if (op.type === 'entree') {
         entryCount += 1;
-        totalIn += op.amount;
+        if (currency === 'USD') totalInUsd += amount;
+        else totalIn += amount;
       } else {
         exitCount += 1;
-        totalOut += op.amount;
+        if (currency === 'USD') totalOutUsd += amount;
+        else totalOut += amount;
       }
     });
+    const balances = getBalances();
     return {
       entryCount,
       exitCount,
       totalIn: Math.round(totalIn * 100) / 100,
       totalOut: Math.round(totalOut * 100) / 100,
-      balance: getBalance(loadOps()),
+      totalInUsd: Math.round(totalInUsd * 100) / 100,
+      totalOutUsd: Math.round(totalOutUsd * 100) / 100,
+      balance: balances.FC,
+      balanceUsd: balances.USD,
       ops,
     };
   }
@@ -458,6 +557,7 @@
     fromFc,
     convertAmount,
     getBalance,
+    getBalances,
     totals,
     todayCount,
     recentOps,

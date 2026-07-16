@@ -3,7 +3,7 @@
   if (!session) return;
 
   const ADMIN_VIEWS = ['dashboard', 'journal', 'solde', 'rapport', 'parametres'];
-  const CAISSIERE_VIEWS = ['dashboard', 'operation', 'journal', 'solde', 'profil'];
+  const CAISSIERE_VIEWS = ['dashboard', 'operation', 'journal', 'solde', 'rapport', 'profil'];
 
   const state = {
     view: 'dashboard',
@@ -197,11 +197,13 @@
   }
 
   function renderDashboard() {
-    const t = Caisse.totals();
-    const ops = Caisse.loadOps();
-    const entryCount = ops.filter((o) => o.type === 'entree').length;
-    const exitCount = ops.filter((o) => o.type === 'sortie').length;
-    const todayCount = Caisse.todayCount();
+    const todayOps = Caisse.filterByPeriod(Caisse.loadOps(), 'today');
+    const t = Caisse.totals(todayOps);
+    const entryCountFc = todayOps.filter((o) => o.type === 'entree' && o.currency !== 'USD').length;
+    const entryCountUsd = todayOps.filter((o) => o.type === 'entree' && o.currency === 'USD').length;
+    const exitCountFc = todayOps.filter((o) => o.type === 'sortie' && o.currency !== 'USD').length;
+    const exitCountUsd = todayOps.filter((o) => o.type === 'sortie' && o.currency === 'USD').length;
+    const todayCount = todayOps.length;
     const admin = Auth.isAdmin(session);
 
     updateDashCurrencyButtons();
@@ -216,54 +218,39 @@
     const adminStats = document.getElementById('dash-admin-stats');
     if (admin) {
       adminStats.classList.remove('hidden');
-      document.getElementById('dash-nb-entrees').textContent = String(entryCount);
-      document.getElementById('dash-nb-sorties').textContent = String(exitCount);
+      document.getElementById('dash-nb-entrees').textContent = String(entryCountFc);
+      document.getElementById('dash-nb-entrees-usd').textContent = String(entryCountUsd);
+      document.getElementById('dash-nb-sorties').textContent = String(exitCountFc);
+      document.getElementById('dash-nb-sorties-usd').textContent = String(exitCountUsd);
     } else {
       adminStats.classList.add('hidden');
     }
 
     const box = document.getElementById('dash-recent');
-    const recent = Caisse.recentActivity(admin ? 10 : 6);
+    const recent = [...todayOps].reverse().slice(0, admin ? 10 : 6);
     if (!recent.length) {
-      box.innerHTML = '<p class="text-sm text-gray-400 text-center py-4">Aucune activité pour le moment.</p>';
+      box.innerHTML =
+        '<p class="text-sm text-gray-400 text-center py-4">Aucune opération aujourd’hui.</p>';
       return;
     }
 
-    const actionMeta = {
-      create: null,
-      update: { label: 'Modification', className: 'bg-amber-50 text-amber-700' },
-      delete: { label: 'Suppression', className: 'bg-red-50 text-red-700' },
-    };
-
     box.innerHTML = recent
-      .map((item) => {
-        const meta = actionMeta[item.action];
-        const isIn = item.type === 'entree';
-        const typeLabel = item.type === 'entree' ? 'Entrée' : item.type === 'sortie' ? 'Sortie' : '';
-        const amt = formatOpMoney(null, item);
-        const amountHtml =
-          item.amount != null || item.amountOriginal != null
-            ? `<span class="text-sm font-semibold shrink-0 text-right ${item.action === 'delete' ? 'text-gray-400 line-through' : isIn ? 'text-green-600' : 'text-red-600'}">
-                ${isIn ? '+' : '−'} ${amt.main}
-                ${amt.sub ? `<span class="block text-[10px] font-normal text-gray-400">${amt.sub}</span>` : ''}
-              </span>`
-            : '';
-
-        const badgeHtml = meta
-          ? `<span class="inline-flex px-2 py-0.5 rounded-lg text-[11px] font-medium ${meta.className}">${meta.label}</span>`
-          : '';
-
+      .map((op) => {
+        const isIn = op.type === 'entree';
+        const typeLabel = isIn ? 'Entrée' : 'Sortie';
+        const amt = formatOpMoney(op);
         return `
         <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap mb-1">
-              ${badgeHtml}
-              ${typeLabel ? `<span class="text-xs text-gray-400">${typeLabel}</span>` : ''}
+              <span class="text-xs text-gray-400">${typeLabel}</span>
             </div>
-            <p class="text-sm font-medium text-cta truncate">${escapeHtml(item.label || 'Sans libellé')}</p>
-            <p class="text-xs text-gray-400">${formatDate(item.at)}${item.person ? ' · ' + escapeHtml(item.person) : ''}</p>
+            <p class="text-sm font-medium text-cta truncate">${escapeHtml(op.label || 'Sans libellé')}</p>
+            <p class="text-xs text-gray-400">${formatDate(op.date)} · ${escapeHtml(op.time || '')}${op.person ? ' · ' + escapeHtml(op.person) : ''}</p>
           </div>
-          ${amountHtml}
+          <span class="text-sm font-semibold shrink-0 text-right ${isIn ? 'text-green-600' : 'text-red-600'}">
+            ${isIn ? '+' : '−'} ${amt.main}
+          </span>
         </div>`;
       })
       .join('');
@@ -531,22 +518,299 @@
     document.getElementById('solde-updated').textContent = updated ? formatDate(updated) : 'Aucune opération';
   }
 
+  function reportPeriodLabel(period) {
+    if (period === 'today') return 'Rapport journalier';
+    if (period === 'week') return 'Rapport hebdomadaire';
+    if (period === 'month') return 'Rapport mensuel';
+    return 'Rapport';
+  }
+
+  function reportPeriodDateText(period) {
+    const now = new Date();
+    const opts = { day: '2-digit', month: 'long', year: 'numeric' };
+    if (period === 'today') {
+      return `Date : ${now.toLocaleDateString('fr-FR', opts)}`;
+    }
+    if (period === 'week') {
+      const start = new Date(now);
+      const day = start.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      start.setDate(start.getDate() - diff);
+      start.setHours(0, 0, 0, 0);
+      return `Période : du ${start.toLocaleDateString('fr-FR', opts)} au ${now.toLocaleDateString('fr-FR', opts)}`;
+    }
+    if (period === 'month') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      return `Période : du ${start.toLocaleDateString('fr-FR', opts)} au ${now.toLocaleDateString('fr-FR', opts)}`;
+    }
+    return `Date : ${now.toLocaleDateString('fr-FR', opts)}`;
+  }
+
+  function formatPlainAmount(n) {
+    const safe = Number.isFinite(Number(n)) ? Number(n) : 0;
+    return new Intl.NumberFormat('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(Math.round(safe * 100) / 100);
+  }
+
+  function logoCandidates() {
+    const base = window.location.href.replace(/[^/]*$/, '');
+    return [
+      base + 'images/logo.png',
+      base + 'images/logo1.jpeg',
+      'images/logo.png',
+      'images/logo1.jpeg',
+    ];
+  }
+
+  function ensureRapportLogo() {
+    const img = document.getElementById('rapport-logo');
+    if (!img) return Promise.resolve();
+
+    img.classList.remove('hidden');
+    img.style.display = 'block';
+    img.style.visibility = 'visible';
+
+    if (img.dataset.embedded === '1' && img.src.startsWith('data:')) {
+      return Promise.resolve();
+    }
+
+    const tryEmbed = (src) =>
+      new Promise((resolve) => {
+        const probe = new Image();
+        probe.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = probe.naturalWidth || 320;
+            canvas.height = probe.naturalHeight || 120;
+            canvas.getContext('2d').drawImage(probe, 0, 0);
+            img.src = canvas.toDataURL('image/png');
+            img.dataset.embedded = '1';
+            resolve(true);
+          } catch {
+            img.src = src;
+            resolve(true);
+          }
+        };
+        probe.onerror = () => resolve(false);
+        probe.src = src;
+      });
+
+    const chain = logoCandidates().reduce(
+      (p, src) => p.then((ok) => (ok ? true : tryEmbed(src))),
+      Promise.resolve(false)
+    );
+
+    return chain.then((ok) => {
+      if (!ok) {
+        img.src = 'images/logo.png';
+        img.onerror = () => {
+          img.src = 'images/logo1.jpeg';
+        };
+      }
+    });
+  }
+
   function renderRapport() {
-    const labels = {
-      today: 'Rapport journalier',
-      week: 'Rapport hebdomadaire',
-      month: 'Rapport mensuel',
-    };
+    const settings = Caisse.getSettings();
     const r = Caisse.report(state.reportPeriod);
-    document.getElementById('rapport-title').textContent = labels[state.reportPeriod] || 'Rapport';
-    document.getElementById('rapport-nb-entrees').textContent = String(r.entryCount);
-    document.getElementById('rapport-nb-sorties').textContent = String(r.exitCount);
-    document.getElementById('rapport-total-in').innerHTML =
-      `${moneyFc(r.totalIn)}<span class="block text-sm font-semibold text-green-600/80 mt-1">${moneyUsd(r.totalInUsd)}</span>`;
-    document.getElementById('rapport-total-out').innerHTML =
-      `${moneyFc(r.totalOut)}<span class="block text-sm font-semibold text-red-600/80 mt-1">${moneyUsd(r.totalOutUsd)}</span>`;
-    document.getElementById('rapport-solde').innerHTML =
-      `${moneyFc(r.balance)}<span class="block text-sm font-semibold text-cta/70 mt-1">${moneyUsd(r.balanceUsd)}</span>`;
+    const ops = [...(r.ops || [])].reverse();
+
+    document.getElementById('rapport-company').textContent = settings.company || 'FEDEBES';
+    ensureRapportLogo();
+    document.getElementById('rapport-cash-name').textContent = settings.cashName
+      ? `Caisse : ${settings.cashName}`
+      : '';
+    document.getElementById('rapport-title').textContent = reportPeriodLabel(state.reportPeriod);
+    document.getElementById('rapport-date').textContent = reportPeriodDateText(state.reportPeriod);
+    document.getElementById('rapport-meta').textContent =
+      `Émis le ${new Date().toLocaleString('fr-FR')} · ${session.name || ''} (${session.roleLabel || ''})`;
+
+    document.getElementById('rapport-nb-entrees').textContent = String(r.entryCountFc);
+    document.getElementById('rapport-nb-entrees-usd').textContent = String(r.entryCountUsd);
+    document.getElementById('rapport-nb-sorties').textContent = String(r.exitCountFc);
+    document.getElementById('rapport-nb-sorties-usd').textContent = String(r.exitCountUsd);
+    document.getElementById('rapport-total-in').textContent = moneyFc(r.totalIn);
+    document.getElementById('rapport-total-in-usd').textContent = moneyUsd(r.totalInUsd);
+    document.getElementById('rapport-total-out').textContent = moneyFc(r.totalOut);
+    document.getElementById('rapport-total-out-usd').textContent = moneyUsd(r.totalOutUsd);
+    document.getElementById('rapport-solde').textContent = moneyFc(r.balance);
+    document.getElementById('rapport-solde-usd').textContent = moneyUsd(r.balanceUsd);
+
+    const body = document.getElementById('rapport-ops-body');
+    const empty = document.getElementById('rapport-ops-empty');
+    if (!ops.length) {
+      if (body) body.innerHTML = '';
+      empty?.classList.remove('hidden');
+      return;
+    }
+    empty?.classList.add('hidden');
+    if (body) {
+      body.innerHTML = ops
+        .map((op) => {
+          const isIn = op.type === 'entree';
+          const currency = op.currency === 'USD' ? 'USD' : 'FC';
+          const amt = formatOpMoney(op);
+          return `
+          <tr>
+            <td class="px-3 py-2 whitespace-nowrap">${formatDate(op.date)}</td>
+            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(op.time || '')}</td>
+            <td class="px-3 py-2">${isIn ? 'Entrée' : 'Sortie'}</td>
+            <td class="px-3 py-2">${escapeHtml(op.category)}</td>
+            <td class="px-3 py-2">${escapeHtml(op.person)}</td>
+            <td class="px-3 py-2">${escapeHtml(op.label)}</td>
+            <td class="px-3 py-2">${currency}</td>
+            <td class="px-3 py-2 text-right num">${isIn ? amt.main : '—'}</td>
+            <td class="px-3 py-2 text-right num">${!isIn ? amt.main : '—'}</td>
+          </tr>`;
+        })
+        .join('');
+    }
+  }
+
+  function csvEscape(value) {
+    const s = String(value ?? '');
+    if (/[;"\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  }
+
+  function exportRapportExcel() {
+    const settings = Caisse.getSettings();
+    const r = Caisse.report(state.reportPeriod);
+    const ops = [...(r.ops || [])].reverse();
+    const title = reportPeriodLabel(state.reportPeriod);
+    const period = reportPeriodDateText(state.reportPeriod);
+    const sep = ';';
+
+    const lines = [
+      [settings.company || 'FEDEBES'].map(csvEscape).join(sep),
+      [settings.cashName ? `Caisse : ${settings.cashName}` : ''].map(csvEscape).join(sep),
+      [title].map(csvEscape).join(sep),
+      [period].map(csvEscape).join(sep),
+      [`Émis le ${new Date().toLocaleString('fr-FR')}`].map(csvEscape).join(sep),
+      '',
+      ['Synthèse'].map(csvEscape).join(sep),
+      ['Indicateur', 'Franc (FC)', 'Dollar (USD)'].map(csvEscape).join(sep),
+      ['Nombre d’entrées', r.entryCountFc, r.entryCountUsd].map(csvEscape).join(sep),
+      ['Nombre de sorties', r.exitCountFc, r.exitCountUsd].map(csvEscape).join(sep),
+      ['Total encaissé', formatPlainAmount(r.totalIn), formatPlainAmount(r.totalInUsd)].map(csvEscape).join(sep),
+      ['Total dépensé', formatPlainAmount(r.totalOut), formatPlainAmount(r.totalOutUsd)].map(csvEscape).join(sep),
+      ['Solde de la période', formatPlainAmount(r.balance), formatPlainAmount(r.balanceUsd)].map(csvEscape).join(sep),
+      '',
+      ['Détail des opérations'].map(csvEscape).join(sep),
+      [
+        'Date',
+        'Heure',
+        'Type',
+        'Catégorie',
+        'Personne',
+        'Libellé',
+        'Devise',
+        'Entrée',
+        'Sortie',
+      ]
+        .map(csvEscape)
+        .join(sep),
+    ];
+
+    ops.forEach((op) => {
+      const isIn = op.type === 'entree';
+      const currency = op.currency === 'USD' ? 'USD' : 'FC';
+      const amount =
+        op.amountOriginal != null ? Number(op.amountOriginal) : Number(op.amount) || 0;
+      lines.push(
+        [
+          formatDate(op.date),
+          op.time || '',
+          isIn ? 'Entrée' : 'Sortie',
+          op.category || '',
+          op.person || '',
+          op.label || '',
+          currency,
+          isIn ? formatPlainAmount(amount) : '',
+          !isIn ? formatPlainAmount(amount) : '',
+        ]
+          .map(csvEscape)
+          .join(sep)
+      );
+    });
+
+    if (!ops.length) {
+      lines.push(['Aucune opération sur cette période'].map(csvEscape).join(sep));
+    }
+
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + lines.join('\r\n')], {
+      type: 'application/vnd.ms-excel;charset=utf-8;',
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${rapportFileBase()}.xls`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showToast('Excel téléchargé.');
+  }
+
+  function rapportFileBase() {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const periodKey =
+      state.reportPeriod === 'today'
+        ? 'journalier'
+        : state.reportPeriod === 'week'
+          ? 'hebdo'
+          : 'mensuel';
+    return `rapport-caisse-${periodKey}-${stamp}`;
+  }
+
+  function closeDownloadMenu() {
+    const menu = document.getElementById('download-menu');
+    const btn = document.getElementById('btn-download-report');
+    menu?.classList.add('hidden');
+    btn?.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleDownloadMenu() {
+    const menu = document.getElementById('download-menu');
+    const btn = document.getElementById('btn-download-report');
+    if (!menu || !btn) return;
+    const open = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function downloadRapportPdf() {
+    renderRapport();
+    const el = document.getElementById('rapport-content');
+    if (!el) return;
+    if (typeof html2pdf === 'undefined') {
+      showToast('Bibliothèque PDF indisponible. Réessayez.', 'error');
+      return;
+    }
+    showToast('Génération du PDF…');
+    ensureRapportLogo().then(() => {
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `${rapportFileBase()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, allowTaint: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'] },
+      };
+      return html2pdf().set(opt).from(el).save();
+    })
+      .then(() => showToast('PDF téléchargé.'))
+      .catch(() => showToast('Échec du téléchargement PDF.', 'error'));
+  }
+
+  function printRapport() {
+    closeDownloadMenu();
+    renderRapport();
+    ensureRapportLogo().then(() => {
+      setTimeout(() => window.print(), 150);
+    });
   }
 
   function renderSettings() {
@@ -771,7 +1035,23 @@
     });
   });
 
-  document.getElementById('btn-print-report')?.addEventListener('click', () => window.print());
+  document.getElementById('btn-print-report')?.addEventListener('click', printRapport);
+
+  document.getElementById('btn-download-report')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDownloadMenu();
+  });
+  document.getElementById('btn-download-pdf')?.addEventListener('click', () => {
+    closeDownloadMenu();
+    downloadRapportPdf();
+  });
+  document.getElementById('btn-download-excel')?.addEventListener('click', () => {
+    closeDownloadMenu();
+    exportRapportExcel();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#download-menu-wrap')) closeDownloadMenu();
+  });
 
   document.getElementById('settings-form')?.addEventListener('submit', (e) => {
     e.preventDefault();

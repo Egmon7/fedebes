@@ -138,3 +138,14 @@ button {
   border-color: #ef4444 !important;
   background-color: #fef2f2;
 }
+
+.rapport-table th,
+.rapport-table td {
+  border-color: #e5e7eb;
+}
+
+@media print {
+  .rapport-doc-header {
+    border-bottom: 1px solid #333 !important;
+  }
+}

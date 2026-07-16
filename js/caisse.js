@@ -177,23 +177,39 @@
     return new Date(`${op.date}T${op.time || '00:00'}:00`);
   }
 
+  function opDateKey(op) {
+    return String(op?.date || '').slice(0, 10);
+  }
+
+  function todayKey(d) {
+    const x = d ? new Date(d) : new Date();
+    const y = x.getFullYear();
+    const m = String(x.getMonth() + 1).padStart(2, '0');
+    const day = String(x.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   function filterByPeriod(ops, period) {
     const now = new Date();
-    const today = startOfDay(now);
+    const today = todayKey(now);
     if (period === 'all') return ops;
 
     return ops.filter((op) => {
-      const d = parseOpDate(op);
-      if (period === 'today') return startOfDay(d).getTime() === today.getTime();
+      const key = opDateKey(op);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+      if (period === 'today') return key === today;
       if (period === 'week') {
-        const weekStart = new Date(today);
+        const weekStart = new Date(now);
+        weekStart.setHours(0, 0, 0, 0);
         const day = weekStart.getDay();
         const diff = day === 0 ? 6 : day - 1;
         weekStart.setDate(weekStart.getDate() - diff);
-        return d >= weekStart;
+        const startKey = todayKey(weekStart);
+        return key >= startKey && key <= today;
       }
       if (period === 'month') {
-        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+        const prefix = today.slice(0, 7); // YYYY-MM
+        return key.startsWith(prefix);
       }
       return true;
     });
@@ -506,8 +522,10 @@
 
   function report(period) {
     const ops = recalculateBalances(filterByPeriod(loadOps(), period));
-    let entryCount = 0;
-    let exitCount = 0;
+    let entryCountFc = 0;
+    let entryCountUsd = 0;
+    let exitCountFc = 0;
+    let exitCountUsd = 0;
     let totalIn = 0;
     let totalOut = 0;
     let totalInUsd = 0;
@@ -516,25 +534,36 @@
       const amount = opAmount(op);
       const currency = opCurrency(op);
       if (op.type === 'entree') {
-        entryCount += 1;
-        if (currency === 'USD') totalInUsd += amount;
-        else totalIn += amount;
+        if (currency === 'USD') {
+          entryCountUsd += 1;
+          totalInUsd += amount;
+        } else {
+          entryCountFc += 1;
+          totalIn += amount;
+        }
+      } else if (currency === 'USD') {
+        exitCountUsd += 1;
+        totalOutUsd += amount;
       } else {
-        exitCount += 1;
-        if (currency === 'USD') totalOutUsd += amount;
-        else totalOut += amount;
+        exitCountFc += 1;
+        totalOut += amount;
       }
     });
-    const balances = getBalances();
+    const balance = Math.round((totalIn - totalOut) * 100) / 100;
+    const balanceUsd = Math.round((totalInUsd - totalOutUsd) * 100) / 100;
     return {
-      entryCount,
-      exitCount,
+      entryCount: entryCountFc + entryCountUsd,
+      exitCount: exitCountFc + exitCountUsd,
+      entryCountFc,
+      entryCountUsd,
+      exitCountFc,
+      exitCountUsd,
       totalIn: Math.round(totalIn * 100) / 100,
       totalOut: Math.round(totalOut * 100) / 100,
       totalInUsd: Math.round(totalInUsd * 100) / 100,
       totalOutUsd: Math.round(totalOutUsd * 100) / 100,
-      balance: balances.FC,
-      balanceUsd: balances.USD,
+      balance,
+      balanceUsd,
       ops,
     };
   }

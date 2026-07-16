@@ -22,10 +22,70 @@
   <link rel="stylesheet" href="css/app.css">
   <style>
     @media print {
-      #sidebar, #sidebar-overlay, header, .no-print { display: none !important; }
-      main { padding: 0 !important; }
-      #view-rapport { display: block !important; }
-      body { background: white; }
+      @page { margin: 1.5cm; size: A4; }
+      html, body {
+        background: white !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #sidebar, #sidebar-overlay, header, .no-print, #toast, #rate-modal {
+        display: none !important;
+      }
+      .flex.min-h-screen { display: block !important; }
+      main {
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .view-section { display: none !important; }
+      #view-rapport {
+        display: block !important;
+        padding: 0 !important;
+      }
+      #rapport-content {
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+      .rapport-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11pt;
+      }
+      .rapport-table th,
+      .rapport-table td {
+        border: 1px solid #333;
+        padding: 6px 8px;
+        text-align: left;
+      }
+      .rapport-table th {
+        background: #f0f0f0 !important;
+        font-weight: 600;
+      }
+      .rapport-table .num { text-align: right; white-space: nowrap; }
+      .rapport-logo {
+        display: block !important;
+        visibility: visible !important;
+        height: 90px !important;
+        width: auto !important;
+        max-width: 240px !important;
+        margin-top: 10px !important;
+        object-fit: contain !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .rapport-doc-top {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 16px !important;
+      }
+      .rapport-date-block {
+        text-align: right !important;
+        white-space: nowrap;
+      }
     }
   </style>
 </head>
@@ -45,7 +105,7 @@
         <button type="button" data-nav="operation" class="nav-link caissiere-only w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Opérations</button>
         <button type="button" data-nav="journal" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Journal</button>
         <button type="button" data-nav="solde" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Solde</button>
-        <button type="button" data-nav="rapport" class="nav-link admin-only hidden w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Rapports</button>
+        <button type="button" data-nav="rapport" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Rapports</button>
         <button type="button" data-nav="parametres" class="nav-link admin-only hidden w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Paramètres</button>
         <button type="button" data-nav="profil" class="nav-link caissiere-only w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Profil</button>
       </nav>
@@ -93,7 +153,7 @@
           <div class="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
               <h1 class="text-xl sm:text-2xl font-bold text-cta">Tableau de bord</h1>
-              <p class="mt-1 text-sm text-gray-500">Vue d'ensemble de la caisse FEDEBES.</p>
+              <p class="mt-1 text-sm text-gray-500">Vue d’ensemble du jour — uniquement les opérations d’aujourd’hui.</p>
             </div>
           </div>
 
@@ -103,15 +163,15 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Solde actuel</p>
+              <p class="text-sm text-gray-500">Solde du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-solde">0 FC</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Total des entrées</p>
+              <p class="text-sm text-gray-500">Entrées du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-green-600" id="dash-entrees">0 FC</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Total des sorties</p>
+              <p class="text-sm text-gray-500">Sorties du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-red-600" id="dash-sorties">0 FC</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
@@ -123,33 +183,41 @@
           <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Dollar (USD)</p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Solde actuel</p>
+              <p class="text-sm text-gray-500">Solde du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-solde-usd">0,00 USD</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Total des entrées</p>
+              <p class="text-sm text-gray-500">Entrées du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-green-600" id="dash-entrees-usd">0,00 USD</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Total des sorties</p>
+              <p class="text-sm text-gray-500">Sorties du jour</p>
               <p class="mt-1 text-xl sm:text-2xl font-bold text-red-600" id="dash-sorties-usd">0,00 USD</p>
             </div>
           </div>
 
           <div id="dash-admin-stats" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Nombre d'entrées</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-nb-entrees">0</p>
+              <p class="text-sm text-gray-500">Nombre d'entrées du jour</p>
+              <p class="mt-1 text-lg font-bold text-cta">
+                <span id="dash-nb-entrees">0</span> FC
+                <span class="text-gray-300 mx-1">·</span>
+                <span id="dash-nb-entrees-usd">0</span> USD
+              </p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Nombre de sorties</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-nb-sorties">0</p>
+              <p class="text-sm text-gray-500">Nombre de sorties du jour</p>
+              <p class="mt-1 text-lg font-bold text-cta">
+                <span id="dash-nb-sorties">0</span> FC
+                <span class="text-gray-300 mx-1">·</span>
+                <span id="dash-nb-sorties-usd">0</span> USD
+              </p>
             </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
             <div class="flex items-center justify-between gap-3 mb-4">
-              <h2 class="font-semibold text-cta text-sm sm:text-base">Dernières opérations</h2>
+              <h2 class="font-semibold text-cta text-sm sm:text-base">Opérations du jour</h2>
               <button type="button" data-nav="journal" class="text-xs font-medium text-btn hover:opacity-80 shrink-0">Voir le journal</button>
             </div>
             <div id="dash-recent" class="space-y-3"></div>
@@ -333,44 +401,101 @@
         <section id="view-rapport" class="view-section hidden">
           <div class="mb-6 sm:mb-8 no-print">
             <h1 class="text-xl sm:text-2xl font-bold text-cta">Rapport</h1>
-            <p class="mt-1 text-sm text-gray-500">Consulter les états de caisse.</p>
+            <p class="mt-1 text-sm text-gray-500">Consulter, imprimer ou exporter l’état de caisse.</p>
           </div>
 
           <div class="flex flex-col sm:flex-wrap sm:flex-row gap-2 mb-6 no-print" id="rapport-filters">
-            <button type="button" data-report="today" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-btn text-white">Rapport journalier</button>
+            <button type="button" data-report="today" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-btn text-white">Journalier</button>
             <button type="button" data-report="week" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">Hebdomadaire</button>
             <button type="button" data-report="month" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">Mensuel</button>
             <button type="button" id="btn-print-report" class="w-full sm:w-auto sm:ml-auto px-4 py-2.5 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">Imprimer</button>
+            <div class="relative w-full sm:w-auto" id="download-menu-wrap">
+              <button type="button" id="btn-download-report" class="w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-cta bg-white border border-gray-200 rounded-xl hover:bg-gray-50" aria-expanded="false" aria-controls="download-menu">
+                Télécharger
+              </button>
+              <div id="download-menu" class="hidden absolute right-0 sm:left-0 sm:right-auto mt-2 w-full sm:w-48 bg-white border border-gray-100 rounded-xl shadow-lg py-1 z-40">
+                <button type="button" id="btn-download-pdf" class="w-full text-left px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">PDF</button>
+                <button type="button" id="btn-download-excel" class="w-full text-left px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">Excel</button>
+              </div>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-8" id="rapport-content">
-            <div class="text-center mb-6 sm:mb-8">
-              <img src="images/logo.png" alt="FEDEBES" class="h-12 sm:h-14 w-auto mx-auto mb-3 object-contain">
-              <h2 class="text-base sm:text-lg font-bold text-cta" id="rapport-title">Rapport du jour</h2>
-              <p class="text-sm text-gray-500" id="rapport-subtitle">FEDEBES — Système de gestion de caisse</p>
+            <header class="rapport-doc-header mb-6 sm:mb-8 pb-4 border-b border-gray-200">
+              <div class="rapport-doc-top flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-xl sm:text-2xl font-bold text-cta" id="rapport-company">FEDEBES</p>
+                  <img id="rapport-logo" src="images/logo.png" alt="Logo FEDEBES" class="rapport-logo mt-3 block h-20 sm:h-24 w-auto max-w-[220px] object-contain">
+                  <p class="mt-3 text-sm text-gray-500" id="rapport-cash-name"></p>
+                </div>
+                <div class="rapport-date-block text-right shrink-0">
+                  <p class="text-sm font-medium text-cta" id="rapport-date">—</p>
+                  <p class="mt-1 text-xs text-gray-400" id="rapport-meta"></p>
+                </div>
+              </div>
+              <h2 class="mt-5 text-base sm:text-lg font-semibold text-cta" id="rapport-title">Rapport journalier</h2>
+            </header>
+
+            <h3 class="text-sm font-semibold text-cta mb-2">Synthèse</h3>
+            <div class="table-wrap mb-6 sm:mb-8">
+              <table class="rapport-table w-full text-sm border border-gray-200">
+                <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
+                  <tr>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Indicateur</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Franc (FC)</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Dollar (USD)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <tr>
+                    <td class="px-3 py-2.5">Nombre d’entrées</td>
+                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-entrees">0</td>
+                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-entrees-usd">0</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5">Nombre de sorties</td>
+                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-sorties">0</td>
+                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-sorties-usd">0</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5">Total encaissé</td>
+                    <td class="px-3 py-2.5 text-right num text-green-700" id="rapport-total-in">0 FC</td>
+                    <td class="px-3 py-2.5 text-right num text-green-700" id="rapport-total-in-usd">0,00 USD</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5">Total dépensé</td>
+                    <td class="px-3 py-2.5 text-right num text-red-700" id="rapport-total-out">0 FC</td>
+                    <td class="px-3 py-2.5 text-right num text-red-700" id="rapport-total-out-usd">0,00 USD</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5 font-semibold">Solde de la période</td>
+                    <td class="px-3 py-2.5 text-right num font-semibold" id="rapport-solde">0 FC</td>
+                    <td class="px-3 py-2.5 text-right num font-semibold" id="rapport-solde-usd">0,00 USD</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
-              <div class="bg-gray-50 rounded-xl p-4">
-                <p class="text-xs text-gray-500">Nombre d'entrées</p>
-                <p class="mt-1 text-xl font-bold text-cta" id="rapport-nb-entrees">0</p>
-              </div>
-              <div class="bg-gray-50 rounded-xl p-4">
-                <p class="text-xs text-gray-500">Nombre de sorties</p>
-                <p class="mt-1 text-xl font-bold text-cta" id="rapport-nb-sorties">0</p>
-              </div>
-              <div class="bg-gray-50 rounded-xl p-4">
-                <p class="text-xs text-gray-500">Total encaissé</p>
-                <p class="mt-1 text-xl font-bold text-green-600" id="rapport-total-in">0 FC</p>
-              </div>
-              <div class="bg-gray-50 rounded-xl p-4">
-                <p class="text-xs text-gray-500">Total dépensé</p>
-                <p class="mt-1 text-xl font-bold text-red-600" id="rapport-total-out">0 FC</p>
-              </div>
-              <div class="bg-gray-50 rounded-xl p-4">
-                <p class="text-xs text-gray-500">Solde</p>
-                <p class="mt-1 text-xl font-bold text-cta" id="rapport-solde">0 FC</p>
-              </div>
+
+            <h3 class="text-sm font-semibold text-cta mb-2">Détail des opérations</h3>
+            <div class="table-wrap">
+              <table class="rapport-table w-full text-sm border border-gray-200">
+                <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
+                  <tr>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Date</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Heure</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Type</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Catégorie</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Personne</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Libellé</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Devise</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Entrée</th>
+                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Sortie</th>
+                  </tr>
+                </thead>
+                <tbody id="rapport-ops-body" class="divide-y divide-gray-100"></tbody>
+              </table>
             </div>
+            <p id="rapport-ops-empty" class="hidden text-sm text-gray-400 text-center py-6">Aucune opération sur cette période.</p>
           </div>
         </section>
 
@@ -487,6 +612,7 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/caisse.js"></script>
   <script src="js/app.js"></script>

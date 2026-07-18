@@ -50,6 +50,11 @@ button {
   min-width: 42rem;
 }
 
+.table-wrap.table-wrap-auto table,
+.table-wrap:has(.rapport-summary) table {
+  min-width: 0;
+}
+
 @media (max-width: 640px) {
   .table-wrap {
     margin-left: -0.25rem;
@@ -139,9 +144,41 @@ button {
   background-color: #fef2f2;
 }
 
+.rapport-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #d1d5db;
+}
+
+.rapport-table thead {
+  background: #f9fafb;
+}
+
 .rapport-table th,
 .rapport-table td {
-  border-color: #e5e7eb;
+  border: 1px solid #e5e7eb;
+  padding: 0.65rem 0.75rem;
+  vertical-align: middle;
+}
+
+.rapport-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #6b7280;
+  text-align: left;
+}
+
+.rapport-table .num,
+.rapport-table th.text-right,
+.rapport-table td.text-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rapport-summary {
+  min-width: 0 !important;
 }
 
 @media print {

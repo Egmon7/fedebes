@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapports — FEDEBES</title>
+  <link rel="icon" href="images/logo1.jpeg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{btn:'#181818',cta:'#100f12'}}}}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/print-rapport.css">
+</head>
+<body data-role="user" data-page="rapport" class="font-sans bg-gray-50 text-gray-900 antialiased overflow-x-hidden">
+  <section data-page-content>
+    <div class="mb-6 no-print">
+      <h1 class="text-xl sm:text-2xl font-bold text-cta">Rapport</h1>
+      <p class="mt-1 text-sm text-gray-500">Consulter et imprimer l’état de caisse.</p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2 mb-6 no-print">
+      <button data-report="today" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-btn text-white">Journalier</button>
+      <button data-report="week" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100">Hebdomadaire</button>
+      <button data-report="month" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100">Mensuel</button>
+      <button id="btn-print-report" class="sm:ml-auto px-4 py-2.5 text-sm font-semibold text-white bg-btn rounded-xl">Imprimer</button>
+    </div>
+
+    <div id="rapport-content" class="bg-white rounded-2xl border p-4 sm:p-8">
+      <header class="rapport-doc-header mb-4 pb-4 border-b">
+        <div class="rapport-brand text-center">
+          <p id="rapport-company" class="text-2xl sm:text-3xl font-extrabold text-cta tracking-tight">FEDEBES</p>
+          <img id="rapport-logo" src="" alt="Logo FEDEBES" class="rapport-logo mx-auto mt-3 h-14 w-auto">
+          <p id="rapport-cash-name" class="mt-2 text-sm text-gray-500"></p>
+        </div>
+      </header>
+
+      <div class="rapport-title-row grid grid-cols-[1fr_auto_1fr] mb-5">
+        <div></div>
+        <h2 id="rapport-title" class="text-lg font-bold text-center">Rapport journalier</h2>
+        <p id="rapport-date" class="text-sm text-right">—</p>
+      </div>
+
+      <div class="table-wrap table-wrap-auto mb-6">
+        <table class="rapport-table rapport-summary text-sm">
+          <thead>
+            <tr>
+              <th>Indicateur</th>
+              <th class="text-right">Franc (FC)</th>
+              <th class="text-right">Dollar (USD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Nombre d’entrées</td>
+              <td id="rapport-nb-entrees" class="num">0</td>
+              <td id="rapport-nb-entrees-usd" class="num">0</td>
+            </tr>
+            <tr>
+              <td>Nombre de sorties</td>
+              <td id="rapport-nb-sorties" class="num">0</td>
+              <td id="rapport-nb-sorties-usd" class="num">0</td>
+            </tr>
+            <tr>
+              <td>Total encaissé</td>
+              <td id="rapport-total-in" class="num">0 FC</td>
+              <td id="rapport-total-in-usd" class="num">0 USD</td>
+            </tr>
+            <tr>
+              <td>Total dépensé</td>
+              <td id="rapport-total-out" class="num">0 FC</td>
+              <td id="rapport-total-out-usd" class="num">0 USD</td>
+            </tr>
+            <tr>
+              <td>Solde de la période</td>
+              <td id="rapport-solde" class="num">0 FC</td>
+              <td id="rapport-solde-usd" class="num">0 USD</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rapport-ops-detail">
+        <h3 class="text-sm font-semibold text-cta mb-2">Détail des opérations</h3>
+        <div class="table-wrap">
+          <table class="rapport-table text-sm">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Heure</th>
+                <th>Type</th>
+                <th>Catégorie</th>
+                <th>Personne</th>
+                <th>Libellé</th>
+                <th>Devise</th>
+                <th class="text-right">Entrée</th>
+                <th class="text-right">Sortie</th>
+              </tr>
+            </thead>
+            <tbody id="rapport-ops-body"></tbody>
+          </table>
+        </div>
+        <p id="rapport-ops-empty" class="hidden text-sm text-gray-400 text-center py-6">Aucune opération sur cette période.</p>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/rapport-logo-data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/caisse.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/pages/rapports.js"></script>
+</body>
+</html>

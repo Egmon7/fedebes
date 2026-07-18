@@ -4,617 +4,86 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tableau de bord — FEDEBES</title>
-  <link rel="icon" href="images/logo1.jpeg" type="image/jpeg">
+  <link rel="icon" href="images/logo1.jpeg">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: { btn: '#181818', cta: '#100f12' },
-        },
-      },
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{btn:'#181818',cta:'#100f12'}}}}</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
-  <style>
-    @media print {
-      @page { margin: 1.5cm; size: A4; }
-      html, body {
-        background: white !important;
-        color: #000 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      #sidebar, #sidebar-overlay, header, .no-print, #toast, #rate-modal {
-        display: none !important;
-      }
-      .flex.min-h-screen { display: block !important; }
-      main {
-        padding: 0 !important;
-        overflow: visible !important;
-        display: block !important;
-      }
-      .view-section { display: none !important; }
-      #view-rapport {
-        display: block !important;
-        padding: 0 !important;
-      }
-      #rapport-content {
-        border: none !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        padding: 0 !important;
-      }
-      .rapport-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 11pt;
-      }
-      .rapport-table th,
-      .rapport-table td {
-        border: 1px solid #333;
-        padding: 6px 8px;
-        text-align: left;
-      }
-      .rapport-table th {
-        background: #f0f0f0 !important;
-        font-weight: 600;
-      }
-      .rapport-table .num { text-align: right; white-space: nowrap; }
-      .rapport-logo {
-        display: block !important;
-        visibility: visible !important;
-        height: 90px !important;
-        width: auto !important;
-        max-width: 240px !important;
-        margin-top: 10px !important;
-        object-fit: contain !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .rapport-doc-top {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: flex-start !important;
-        gap: 16px !important;
-      }
-      .rapport-date-block {
-        text-align: right !important;
-        white-space: nowrap;
-      }
-    }
-  </style>
 </head>
 <body data-role="user" data-page="dashboard" class="font-sans bg-gray-50 text-gray-900 antialiased overflow-x-hidden">
-
-  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
-
-  <div class="flex min-h-screen">
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-[min(17rem,85vw)] sm:w-64 bg-cta text-white border-r border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <div class="h-16 flex items-center px-4 sm:px-6 border-b border-white/10 min-w-0">
-        <a href="index.html" class="flex items-center min-w-0">
-          <img src="images/logo.png" alt="FEDEBES" class="h-11 w-auto brightness-110">
-        </a>
-      </div>
-      <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-        <button type="button" data-nav="dashboard" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Tableau de bord</button>
-        <button type="button" data-nav="operation" class="nav-link caissiere-only w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Opérations</button>
-        <button type="button" data-nav="journal" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Journal</button>
-        <button type="button" data-nav="solde" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Solde</button>
-        <button type="button" data-nav="rapport" class="nav-link w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Rapports</button>
-        <button type="button" data-nav="parametres" class="nav-link admin-only hidden w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Paramètres</button>
-        <button type="button" data-nav="profil" class="nav-link caissiere-only w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/60 hover:bg-btn hover:text-white font-medium text-sm transition-colors">Profil</button>
-      </nav>
-      <div class="px-4 py-4 border-t border-white/10 text-xs text-white/40">
-        Système de gestion de caisse
-      </div>
-    </aside>
-
-    <div class="flex-1 flex flex-col min-w-0">
-      <header class="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 lg:px-8 gap-4">
-        <div class="flex items-center gap-4 flex-1">
-          <button id="menu-btn" type="button" class="lg:hidden p-2 rounded-lg hover:bg-gray-100" aria-label="Menu">
-            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <div class="hidden sm:block min-w-0">
-            <p class="text-sm font-semibold text-cta">FEDEBES</p>
-            <p class="text-xs text-gray-400 truncate">Gestion des opérations de caisse</p>
-          </div>
-          <p class="sm:hidden text-sm font-semibold text-cta">FEDEBES</p>
-        </div>
-        <div id="user-menu" class="relative">
-          <button id="user-menu-btn" type="button" class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl hover:bg-gray-50 transition-colors" aria-expanded="false" aria-controls="user-menu-dropdown" aria-label="Menu utilisateur">
-            <div class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-sm font-semibold text-btn" data-user-initials>--</div>
-            <div class="text-left min-w-0 max-w-[9rem] sm:max-w-none">
-              <p class="text-sm font-medium text-cta leading-tight truncate" data-user-name>Utilisateur</p>
-              <p class="text-xs text-gray-400 truncate hidden sm:block" data-user-role>Rôle</p>
-            </div>
-            <svg class="w-4 h-4 text-gray-400 hidden sm:block shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <div id="user-menu-dropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-white border border-gray-100 rounded-xl shadow-lg py-1 z-50">
-            <button type="button" data-nav="parametres" class="admin-only hidden w-full text-left block px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">Paramètres</button>
-            <button type="button" data-nav="profil" class="caissiere-only w-full text-left block px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">Profil</button>
-            <a href="#" data-logout class="block px-4 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50">Déconnexion</a>
-          </div>
-        </div>
-      </header>
-
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden overflow-y-auto">
-
-        <!-- Toast -->
-        <div id="toast" class="hidden fixed top-20 z-[60] px-4 py-3 rounded-xl text-sm font-medium shadow-lg"></div>
-
-        <!-- 1. Tableau de bord -->
-        <section id="view-dashboard" class="view-section">
-          <div class="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-bold text-cta">Tableau de bord</h1>
-              <p class="mt-1 text-sm text-gray-500">Vue d’ensemble du jour — uniquement les opérations d’aujourd’hui.</p>
-            </div>
-          </div>
-
-          <div class="mb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Franc (FC)</p>
-            <p class="currency-rate-label text-xs text-gray-500"></p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Solde du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-solde">0 FC</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Entrées du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-green-600" id="dash-entrees">0 FC</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Sorties du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-red-600" id="dash-sorties">0 FC</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500" id="dash-count-label">Opération du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-today-count">0</p>
-            </div>
-          </div>
-
-          <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Dollar (USD)</p>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4">
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Solde du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-cta" id="dash-solde-usd">0,00 USD</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Entrées du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-green-600" id="dash-entrees-usd">0,00 USD</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Sorties du jour</p>
-              <p class="mt-1 text-xl sm:text-2xl font-bold text-red-600" id="dash-sorties-usd">0,00 USD</p>
-            </div>
-          </div>
-
-          <div id="dash-admin-stats" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Nombre d'entrées du jour</p>
-              <p class="mt-1 text-lg font-bold text-cta">
-                <span id="dash-nb-entrees">0</span> FC
-                <span class="text-gray-300 mx-1">·</span>
-                <span id="dash-nb-entrees-usd">0</span> USD
-              </p>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Nombre de sorties du jour</p>
-              <p class="mt-1 text-lg font-bold text-cta">
-                <span id="dash-nb-sorties">0</span> FC
-                <span class="text-gray-300 mx-1">·</span>
-                <span id="dash-nb-sorties-usd">0</span> USD
-              </p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-3 mb-4">
-              <h2 class="font-semibold text-cta text-sm sm:text-base">Opérations du jour</h2>
-              <button type="button" data-nav="journal" class="text-xs font-medium text-btn hover:opacity-80 shrink-0">Voir le journal</button>
-            </div>
-            <div id="dash-recent" class="space-y-3"></div>
-          </div>
-        </section>
-
-        <!-- 2. Nouvelle opération (Caissière) -->
-        <section id="view-operation" class="view-section hidden">
-          <div class="mb-6 sm:mb-8">
-            <h1 class="text-xl sm:text-2xl font-bold text-cta">Opérations</h1>
-            <p class="mt-1 text-sm text-gray-500">Enregistrer une entrée ou une sortie de caisse.</p>
-          </div>
-
-          <div id="op-type-choice" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl">
-            <button type="button" id="btn-choose-entree" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-8 text-left hover:shadow-md transition-shadow">
-              <div class="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center mb-4">
-                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-              </div>
-              <p class="text-lg font-semibold text-cta">Entrée</p>
-              <p class="mt-1 text-sm text-gray-500">Enregistrer un revenu</p>
-            </button>
-            <button type="button" id="btn-choose-sortie" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-8 text-left hover:shadow-md transition-shadow">
-              <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center mb-4">
-                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
-              </div>
-              <p class="text-lg font-semibold text-cta">Sortie</p>
-              <p class="mt-1 text-sm text-gray-500">Enregistrer une dépense</p>
-            </button>
-          </div>
-
-          <div id="op-form-wrap" class="hidden w-full max-w-xl mt-6">
-            <button type="button" id="btn-op-back" class="mb-4 text-sm font-medium text-gray-500 hover:text-cta">← Retour</button>
-            <form id="op-form" class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 space-y-4">
-              <input type="hidden" id="op-type" name="type" value="">
-              <input type="hidden" id="op-edit-id" value="">
-              <h2 id="op-form-title" class="font-semibold text-cta text-lg">Entrée</h2>
-              <p id="op-form-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
-
-              <div id="op-category-field">
-                <label for="op-category" class="block text-sm font-semibold text-cta mb-2">Type</label>
-                <input type="text" id="op-category" placeholder="Ex. Revenu locatif" required class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-
-              <div>
-                <label for="op-person" id="op-person-label" class="block text-sm font-semibold text-cta mb-2">Nom du dépositaire</label>
-                <input type="text" id="op-person" required class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-
-              <div>
-                <label for="op-label" class="block text-sm font-semibold text-cta mb-2">Libellé</label>
-                <input type="text" id="op-label" required class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="op-currency" class="block text-sm font-semibold text-cta mb-2">Devise</label>
-                  <select id="op-currency" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200 bg-white">
-                    <option value="FC">Franc (FC)</option>
-                    <option value="USD">Dollar (USD)</option>
-                  </select>
-                  <p id="op-rate-hint" class="mt-1.5 text-xs text-gray-400"></p>
-                </div>
-                <div>
-                  <label for="op-amount" class="block text-sm font-semibold text-cta mb-2">Montant</label>
-                  <input type="text" inputmode="decimal" id="op-amount" placeholder="0" autocomplete="off" required class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-                  <p id="op-convert-hint" class="mt-1.5 text-xs text-gray-400"></p>
-                </div>
-              </div>
-              <p id="op-balance-hint" class="hidden text-xs text-gray-400"></p>
-
-              <div>
-                <label for="op-date" class="block text-sm font-semibold text-cta mb-2">Date</label>
-                <input type="date" id="op-date" required class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-
-              <button type="submit" id="op-submit-btn" class="w-full py-3.5 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90 transition-opacity">
-                Enregistrer
-              </button>
-            </form>
-          </div>
-        </section>
-
-        <!-- 3. Journal -->
-        <section id="view-journal" class="view-section hidden">
-          <div class="mb-6 sm:mb-8">
-            <h1 class="text-xl sm:text-2xl font-bold text-cta">Journal des opérations</h1>
-            <p class="mt-1 text-sm text-gray-500">Historique chronologique des mouvements de caisse.</p>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5 mb-4">
-            <div class="flex flex-col gap-3">
-              <div class="flex flex-wrap gap-2" id="journal-filters">
-                <button type="button" data-period="today" class="period-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-btn text-white">Aujourd'hui</button>
-                <button type="button" data-period="week" class="period-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200">Cette semaine</button>
-                <button type="button" data-period="month" class="period-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200">Ce mois</button>
-                <button type="button" data-period="all" class="period-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200">Toutes</button>
-              </div>
-              <div class="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2.5 w-full">
-                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" id="journal-search" placeholder="Rechercher par nom ou libellé..." class="flex-1 min-w-0 bg-transparent text-base sm:text-sm outline-none">
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-            <div class="journal-desktop table-wrap">
-              <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
-                  <tr>
-                    <th class="px-4 py-3 font-medium">Date</th>
-                    <th class="px-4 py-3 font-medium">Heure</th>
-                    <th class="px-4 py-3 font-medium">Opération</th>
-                    <th class="px-4 py-3 font-medium">Catégorie</th>
-                    <th class="px-4 py-3 font-medium">Dépositaire / Bénéficiaire</th>
-                    <th class="px-4 py-3 font-medium">Libellé</th>
-                    <th class="px-4 py-3 font-medium text-right">Entrée</th>
-                    <th class="px-4 py-3 font-medium text-right">Sortie</th>
-                    <th class="px-4 py-3 font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="journal-body" class="divide-y divide-gray-50"></tbody>
-              </table>
-            </div>
-            <div id="journal-mobile" class="journal-mobile p-3 space-y-3"></div>
-            <p id="journal-empty" class="hidden p-8 text-center text-sm text-gray-400">Aucune opération trouvée.</p>
-          </div>
-        </section>
-
-        <!-- 4. Solde -->
-        <section id="view-solde" class="view-section hidden">
-          <div class="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-bold text-cta">Solde</h1>
-              <p class="mt-1 text-sm text-gray-500">État actuel de la caisse.</p>
-            </div>
-            <p class="currency-rate-label text-xs text-gray-500"></p>
-          </div>
-          <div class="space-y-5 max-w-4xl">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Franc (FC)</p>
-              <div class="grid sm:grid-cols-3 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Solde actuel</p>
-                  <p class="mt-1 text-2xl font-bold text-cta" id="solde-actuel">0 FC</p>
-                </div>
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Total des entrées</p>
-                  <p class="mt-1 text-xl font-bold text-green-600" id="solde-entrees">0 FC</p>
-                </div>
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Total des sorties</p>
-                  <p class="mt-1 text-xl font-bold text-red-600" id="solde-sorties">0 FC</p>
-                </div>
-              </div>
-            </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Dollar (USD)</p>
-              <div class="grid sm:grid-cols-3 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Solde actuel</p>
-                  <p class="mt-1 text-2xl font-bold text-cta" id="solde-actuel-usd">0,00 USD</p>
-                </div>
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Total des entrées</p>
-                  <p class="mt-1 text-xl font-bold text-green-600" id="solde-entrees-usd">0,00 USD</p>
-                </div>
-                <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                  <p class="text-sm text-gray-500">Total des sorties</p>
-                  <p class="mt-1 text-xl font-bold text-red-600" id="solde-sorties-usd">0,00 USD</p>
-                </div>
-              </div>
-            </div>
-            <div class="bg-white rounded-2xl border border-gray-100 p-5">
-              <p class="text-sm text-gray-500">Dernière mise à jour</p>
-              <p class="mt-1 text-sm font-semibold text-cta" id="solde-updated">—</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- 5. Rapport -->
-        <section id="view-rapport" class="view-section hidden">
-          <div class="mb-6 sm:mb-8 no-print">
-            <h1 class="text-xl sm:text-2xl font-bold text-cta">Rapport</h1>
-            <p class="mt-1 text-sm text-gray-500">Consulter, imprimer ou exporter l’état de caisse.</p>
-          </div>
-
-          <div class="flex flex-col sm:flex-wrap sm:flex-row gap-2 mb-6 no-print" id="rapport-filters">
-            <button type="button" data-report="today" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-btn text-white">Journalier</button>
-            <button type="button" data-report="week" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">Hebdomadaire</button>
-            <button type="button" data-report="month" class="report-btn w-full sm:w-auto px-4 py-2.5 text-sm font-medium rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">Mensuel</button>
-            <button type="button" id="btn-print-report" class="w-full sm:w-auto sm:ml-auto px-4 py-2.5 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">Imprimer</button>
-            <div class="relative w-full sm:w-auto" id="download-menu-wrap">
-              <button type="button" id="btn-download-report" class="w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-cta bg-white border border-gray-200 rounded-xl hover:bg-gray-50" aria-expanded="false" aria-controls="download-menu">
-                Télécharger
-              </button>
-              <div id="download-menu" class="hidden absolute right-0 sm:left-0 sm:right-auto mt-2 w-full sm:w-48 bg-white border border-gray-100 rounded-xl shadow-lg py-1 z-40">
-                <button type="button" id="btn-download-pdf" class="w-full text-left px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">PDF</button>
-                <button type="button" id="btn-download-excel" class="w-full text-left px-4 py-2.5 text-sm font-medium text-cta hover:bg-gray-50">Excel</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-gray-100 p-4 sm:p-8" id="rapport-content">
-            <header class="rapport-doc-header mb-6 sm:mb-8 pb-4 border-b border-gray-200">
-              <div class="rapport-doc-top flex items-start justify-between gap-4">
-                <div class="min-w-0">
-                  <p class="text-xl sm:text-2xl font-bold text-cta" id="rapport-company">FEDEBES</p>
-                  <img id="rapport-logo" src="images/logo.png" alt="Logo FEDEBES" class="rapport-logo mt-3 block h-20 sm:h-24 w-auto max-w-[220px] object-contain">
-                  <p class="mt-3 text-sm text-gray-500" id="rapport-cash-name"></p>
-                </div>
-                <div class="rapport-date-block text-right shrink-0">
-                  <p class="text-sm font-medium text-cta" id="rapport-date">—</p>
-                  <p class="mt-1 text-xs text-gray-400" id="rapport-meta"></p>
-                </div>
-              </div>
-              <h2 class="mt-5 text-base sm:text-lg font-semibold text-cta" id="rapport-title">Rapport journalier</h2>
-            </header>
-
-            <h3 class="text-sm font-semibold text-cta mb-2">Synthèse</h3>
-            <div class="table-wrap mb-6 sm:mb-8">
-              <table class="rapport-table w-full text-sm border border-gray-200">
-                <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
-                  <tr>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Indicateur</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Franc (FC)</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Dollar (USD)</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                  <tr>
-                    <td class="px-3 py-2.5">Nombre d’entrées</td>
-                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-entrees">0</td>
-                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-entrees-usd">0</td>
-                  </tr>
-                  <tr>
-                    <td class="px-3 py-2.5">Nombre de sorties</td>
-                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-sorties">0</td>
-                    <td class="px-3 py-2.5 text-right num" id="rapport-nb-sorties-usd">0</td>
-                  </tr>
-                  <tr>
-                    <td class="px-3 py-2.5">Total encaissé</td>
-                    <td class="px-3 py-2.5 text-right num text-green-700" id="rapport-total-in">0 FC</td>
-                    <td class="px-3 py-2.5 text-right num text-green-700" id="rapport-total-in-usd">0,00 USD</td>
-                  </tr>
-                  <tr>
-                    <td class="px-3 py-2.5">Total dépensé</td>
-                    <td class="px-3 py-2.5 text-right num text-red-700" id="rapport-total-out">0 FC</td>
-                    <td class="px-3 py-2.5 text-right num text-red-700" id="rapport-total-out-usd">0,00 USD</td>
-                  </tr>
-                  <tr>
-                    <td class="px-3 py-2.5 font-semibold">Solde de la période</td>
-                    <td class="px-3 py-2.5 text-right num font-semibold" id="rapport-solde">0 FC</td>
-                    <td class="px-3 py-2.5 text-right num font-semibold" id="rapport-solde-usd">0,00 USD</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <h3 class="text-sm font-semibold text-cta mb-2">Détail des opérations</h3>
-            <div class="table-wrap">
-              <table class="rapport-table w-full text-sm border border-gray-200">
-                <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
-                  <tr>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Date</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Heure</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Type</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Catégorie</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Personne</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Libellé</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200">Devise</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Entrée</th>
-                    <th class="px-3 py-2.5 font-medium border-b border-gray-200 text-right">Sortie</th>
-                  </tr>
-                </thead>
-                <tbody id="rapport-ops-body" class="divide-y divide-gray-100"></tbody>
-              </table>
-            </div>
-            <p id="rapport-ops-empty" class="hidden text-sm text-gray-400 text-center py-6">Aucune opération sur cette période.</p>
-          </div>
-        </section>
-
-        <!-- 6. Paramètres (Admin) -->
-        <section id="view-parametres" class="view-section hidden">
-          <div class="mb-6 sm:mb-8">
-            <h1 class="text-xl sm:text-2xl font-bold text-cta">Paramètres</h1>
-            <p class="mt-1 text-sm text-gray-500">Informations FEDEBES, caisse et taux de change.</p>
-          </div>
-
-          <div class="grid lg:grid-cols-2 gap-4 max-w-5xl">
-            <form id="settings-form" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 space-y-4">
-              <h2 class="font-semibold text-cta">Informations FEDEBES</h2>
-              <div>
-                <label class="block text-sm font-semibold text-cta mb-2">Entreprise</label>
-                <input type="text" id="settings-company" readonly class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-600">
-              </div>
-              <p class="text-xs text-gray-400">Société : FEDEBES — plateforme de gestion de caisse.</p>
-            </form>
-
-            <form id="cash-form" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 space-y-4">
-              <h2 class="font-semibold text-cta">Gestion de la caisse</h2>
-              <div>
-                <label for="settings-cash" class="block text-sm font-semibold text-cta mb-2">Nom de la caisse</label>
-                <input type="text" id="settings-cash" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-              <div>
-                <label for="settings-cashier" class="block text-sm font-semibold text-cta mb-2">Nom de la caissière</label>
-                <input type="text" id="settings-cashier" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-              <button type="submit" class="w-full py-3 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">Enregistrer la caisse</button>
-            </form>
-
-            <form id="settings-rate-form" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 space-y-4 lg:col-span-2">
-              <h2 class="font-semibold text-cta">Taux de change (indicatif)</h2>
-              <p class="text-sm text-gray-500">Le franc et le dollar sont deux caisses indépendantes. Ce taux n’est qu’une référence et ne convertit plus les opérations.</p>
-              <div class="max-w-md">
-                <label for="settings-rate" class="block text-sm font-semibold text-cta mb-2">1 USD = ? FC</label>
-                <input type="text" inputmode="decimal" id="settings-rate" required
-                  class="w-full px-4 py-3 text-base sm:text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-                <p id="settings-rate-error" class="hidden mt-2 text-sm text-red-600"></p>
-                <p id="settings-rate-current" class="mt-2 text-xs text-gray-400"></p>
-              </div>
-              <button type="submit" class="w-full sm:w-auto px-6 py-3 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">
-                Enregistrer le taux
-              </button>
-            </form>
-
-            <div id="admin-reset" class="hidden bg-white rounded-2xl border border-red-100 p-5 sm:p-6 lg:col-span-2">
-              <h2 class="font-semibold text-red-600 mb-2">Réinitialisation des données</h2>
-              <p class="text-sm text-gray-500 mb-4">Supprimer toutes les opérations de caisse. Cette action est irréversible.</p>
-              <button type="button" id="btn-reset" class="px-4 py-2.5 text-sm font-semibold text-white bg-red-600 rounded-xl hover:opacity-90">
-                Réinitialiser les données
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 7. Profil (Caissière) -->
-        <section id="view-profil" class="view-section hidden">
-          <div class="mb-6 sm:mb-8">
-            <h1 class="text-xl sm:text-2xl font-bold text-cta">Profil</h1>
-            <p class="mt-1 text-sm text-gray-500">Informations personnelles.</p>
-          </div>
-          <div class="max-w-lg space-y-4">
-            <form id="profil-form" class="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 space-y-4">
-              <h2 class="font-semibold text-cta">Informations personnelles</h2>
-              <div>
-                <label for="profil-name" class="block text-sm font-semibold text-cta mb-2">Nom</label>
-                <input type="text" id="profil-name" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-              <div>
-                <label for="profil-email" class="block text-sm font-semibold text-cta mb-2">Email</label>
-                <input type="email" id="profil-email" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-              <div>
-                <label for="profil-password" class="block text-sm font-semibold text-cta mb-2">Nouveau mot de passe</label>
-                <input type="password" id="profil-password" placeholder="Laisser vide pour ne pas changer" class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-              </div>
-              <div>
-                <label class="block text-sm font-semibold text-cta mb-2">Rôle</label>
-                <input type="text" id="profil-role" readonly class="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-600">
-              </div>
-              <button type="submit" class="w-full py-3 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">Enregistrer</button>
-            </form>
-            <button type="button" data-logout class="w-full py-3 text-sm font-semibold text-red-600 bg-white border border-red-100 rounded-xl hover:bg-red-50">
-              Déconnexion
-            </button>
-          </div>
-        </section>
-
-      </main>
+  <section data-page-content>
+    <div class="mb-6 sm:mb-8">
+      <h1 class="text-xl sm:text-2xl font-bold text-cta">Tableau de bord</h1>
+      <p class="mt-1 text-sm text-gray-500">Vue d’ensemble du jour — uniquement les opérations d’aujourd’hui.</p>
     </div>
-  </div>
 
-  <!-- Modal taux de change -->
-  <div id="rate-modal" class="hidden fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-4">
-    <div id="rate-modal-overlay" class="absolute inset-0 bg-black/40"></div>
-    <div class="relative w-full max-w-md bg-white rounded-2xl border border-gray-100 shadow-xl p-5 sm:p-6">
-      <h3 class="text-lg font-bold text-cta">Taux de change (indicatif)</h3>
-      <p class="mt-1 text-sm text-gray-500">Le franc et le dollar sont indépendants. Ce taux sert uniquement de référence.</p>
-      <form id="rate-form" class="mt-5 space-y-4">
-        <div>
-          <label for="rate-input" class="block text-sm font-semibold text-cta mb-2">1 USD = ? FC</label>
-          <input type="text" inputmode="decimal" id="rate-input" required
-            class="w-full px-4 py-3 text-base sm:text-sm border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-gray-200">
-          <p id="rate-form-error" class="hidden mt-2 text-sm text-red-600"></p>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <button type="button" id="btn-close-rate" class="w-full sm:w-auto px-4 py-3 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200">Annuler</button>
-          <button type="submit" class="w-full sm:flex-1 py-3 text-sm font-semibold text-white bg-btn rounded-xl hover:opacity-90">Enregistrer le taux</button>
-        </div>
-      </form>
+    <div class="mb-2 flex justify-between">
+      <p class="text-xs font-semibold uppercase text-gray-500">Franc (FC)</p>
+      <p class="currency-rate-label text-xs text-gray-500"></p>
     </div>
-  </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Solde du jour</p>
+        <p id="dash-solde" class="mt-1 text-xl font-bold">0 FC</p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Entrées du jour</p>
+        <p id="dash-entrees" class="mt-1 text-xl font-bold text-green-600">0 FC</p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Sorties du jour</p>
+        <p id="dash-sorties" class="mt-1 text-xl font-bold text-red-600">0 FC</p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p id="dash-count-label">Opération du jour</p>
+        <p id="dash-today-count" class="mt-1 text-xl font-bold">0</p>
+      </div>
+    </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <p class="text-xs font-semibold uppercase text-gray-500 mb-2">Dollar (USD)</p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Solde du jour</p>
+        <p id="dash-solde-usd" class="mt-1 text-xl font-bold">0,00 USD</p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Entrées du jour</p>
+        <p id="dash-entrees-usd" class="mt-1 text-xl font-bold text-green-600">0,00 USD</p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Sorties du jour</p>
+        <p id="dash-sorties-usd" class="mt-1 text-xl font-bold text-red-600">0,00 USD</p>
+      </div>
+    </div>
+
+    <div id="dash-admin-stats" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Nombre d'entrées du jour</p>
+        <p class="mt-1 text-lg font-bold">
+          <span id="dash-nb-entrees">0</span> FC · <span id="dash-nb-entrees-usd">0</span> USD
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Nombre de sorties du jour</p>
+        <p class="mt-1 text-lg font-bold">
+          <span id="dash-nb-sorties">0</span> FC · <span id="dash-nb-sorties-usd">0</span> USD
+        </p>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border p-4">
+      <div class="flex justify-between mb-4">
+        <h2 class="font-semibold">Opérations du jour</h2>
+        <a href="journal.html" class="text-xs font-medium text-btn">Voir le journal</a>
+      </div>
+      <div id="dash-recent" class="space-y-3"></div>
+    </div>
+  </section>
+
   <script src="js/auth.js"></script>
   <script src="js/caisse.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/pages/dashboard.js"></script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil — FEDEBES</title>
+  <link rel="icon" href="images/logo1.jpeg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{btn:'#181818',cta:'#100f12'}}}}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="user" data-page="profil" class="font-sans bg-gray-50 text-gray-900 antialiased overflow-x-hidden">
+  <section data-page-content>
+    <div class="mb-6">
+      <h1 class="text-xl sm:text-2xl font-bold text-cta">Profil</h1>
+      <p class="mt-1 text-sm text-gray-500">Informations personnelles.</p>
+    </div>
+
+    <div class="max-w-lg space-y-4">
+      <form id="profil-form" class="bg-white rounded-2xl border p-5 space-y-4">
+        <h2 class="font-semibold">Informations personnelles</h2>
+        <div>
+          <label for="profil-name">Nom</label>
+          <input id="profil-name" class="w-full px-4 py-3 border rounded-xl">
+        </div>
+        <div>
+          <label for="profil-email">Email</label>
+          <input type="email" id="profil-email" class="w-full px-4 py-3 border rounded-xl">
+        </div>
+        <div>
+          <label for="profil-password">Nouveau mot de passe</label>
+          <input type="password" id="profil-password" placeholder="Laisser vide pour ne pas changer" class="w-full px-4 py-3 border rounded-xl">
+        </div>
+        <div>
+          <label>Rôle</label>
+          <input id="profil-role" readonly class="w-full px-4 py-3 border rounded-xl bg-gray-50">
+        </div>
+        <button class="w-full py-3 text-white bg-btn rounded-xl">Enregistrer</button>
+      </form>
+      <a href="#" data-logout class="block text-center py-3 text-red-600 bg-white border border-red-100 rounded-xl">Déconnexion</a>
+    </div>
+  </section>
+
+  <script src="js/auth.js"></script>
+  <script src="js/caisse.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/pages/profil.js"></script>
+</body>
+</html>

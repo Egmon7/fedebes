@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solde — FEDEBES</title>
+  <link rel="icon" href="images/logo1.jpeg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{btn:'#181818',cta:'#100f12'}}}}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-role="user" data-page="solde" class="font-sans bg-gray-50 text-gray-900 antialiased overflow-x-hidden">
+  <section data-page-content>
+    <div class="mb-6 sm:mb-8 flex justify-between">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-cta">Solde</h1>
+        <p class="mt-1 text-sm text-gray-500">État actuel de la caisse.</p>
+      </div>
+      <p class="currency-rate-label text-xs text-gray-500"></p>
+    </div>
+
+    <div class="space-y-5 max-w-4xl">
+      <div>
+        <p class="text-xs font-semibold uppercase text-gray-500 mb-2">Franc (FC)</p>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Solde actuel</p>
+            <p id="solde-actuel" class="mt-1 text-2xl font-bold">0 FC</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Total des entrées</p>
+            <p id="solde-entrees" class="mt-1 text-xl font-bold text-green-600">0 FC</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Total des sorties</p>
+            <p id="solde-sorties" class="mt-1 text-xl font-bold text-red-600">0 FC</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-semibold uppercase text-gray-500 mb-2">Dollar (USD)</p>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Solde actuel</p>
+            <p id="solde-actuel-usd" class="mt-1 text-2xl font-bold">0,00 USD</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Total des entrées</p>
+            <p id="solde-entrees-usd" class="mt-1 text-xl font-bold text-green-600">0,00 USD</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <p>Total des sorties</p>
+            <p id="solde-sorties-usd" class="mt-1 text-xl font-bold text-red-600">0,00 USD</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border p-5">
+        <p>Dernière mise à jour</p>
+        <p id="solde-updated" class="mt-1 text-sm font-semibold">—</p>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/auth.js"></script>
+  <script src="js/caisse.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/pages/solde.js"></script>
+</body>
+</html>
